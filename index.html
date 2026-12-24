@@ -582,6 +582,8 @@
       100% { transform: rotate(360deg); }
     }
     .hidden { opacity: 0; }
+
+
   </style>
 </head>
 <body id="top">
@@ -620,6 +622,17 @@
       </div>
     </header>
 </section>
+<center>
+<br>
+    <section class="section-card">
+      <div class="section-header">
+        <h2 class="section-title">2026年12月 みんなの通知表が公開されました。</h2>
+      </div>
+          <h3><a href="./results/result261224.pdf" target="blank">【リンク】みんなの通知表</a></h3>
+    </section>
+<br>
+<br>
+</center>
 <section id="02">
     <!-- 連絡事項・お知らせセクション -->
     <section class="section-card">
@@ -671,7 +684,7 @@
       <div class="feature-card">
         <span class="card-category">Pages</span>
         <h2 class="feature-title">Webアプリポータル【MU-WebPlay】</h2>
-        <p class="feature-desc">Webアプリをブラウザ上で実際に遊べます。</p>
+        <p class="feature-desc">Webアプリをブラウザ上で実際に遊べます。(PCでのプレイを推奨)</p>
         <a href="./html/web-potal.html" class="btn-hero btn-hero-main" style="padding: 8px 20px; font-size: 12px;">Webアプリポータルへ</a>
       </div>
     </section>
@@ -761,6 +774,13 @@
   <script>
     // 連絡事項・お知らせデータ（元のHTMLのニュースデータも含めて一本化）
     const NEWS_DATA = [
+      {
+        date: "2026.12.24",
+        type: "info",
+        typeLabel: "お知らせ",
+        title: "みんなの通知表が公開されました。",
+        detail: "2026年12月のみんなの通知表を公開しました。"
+      },
       {
         date: "2026.10.04",
         type: "info",
