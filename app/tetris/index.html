@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="ブラウザで遊べるテトリスゲーム。PC・スマホ・タブレットに対応したレスポンシブデザイン。キーボードやタッチボタンで操作し、スコアとレベルが上がっていく。">
+<title>テトリス</title>
+<style>
+  :root {
+    --bg: #0f1020;
+    --panel: #1a1c33;
+    --text: #eef2ff;
+    --muted: #8b90b8;
+    --accent: #4fd1c5;
+    --btn: #262a4a;
+    --btn-active: #353b66;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    align-items: flex-start;
+    max-width: 100%;
+  }
+  .board-area { position: relative; }
+  canvas#board {
+    display: block;
+    background: #090a18;
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px #2b2f57, 0 10px 30px rgba(0,0,0,.5);
+    touch-action: none;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(220px, 100%);
+  }
+  .panel {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .label { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+  .value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .stats .value { font-size: 18px; }
+  canvas#next { display: block; margin: 6px auto 0; }
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .btn {
+    background: var(--btn);
+    color: var(--text);
+    border: 0;
+    border-radius: 10px;
+    font-size: 20px;
+    height: 56px;
+    touch-action: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active, .btn.pressed { background: var(--btn-active); transform: scale(.97); }
+  .btn.wide { grid-column: span 2; font-size: 15px; }
+  .btn.accent { background: var(--accent); color: #05201d; font-weight: 700; }
+  .help { font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .overlay {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(9,10,24,.82);
+    border-radius: 10px;
+    text-align: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay h2 { font-size: 26px; }
+  .overlay button {
+    background: var(--accent); color: #05201d; border: 0;
+    border-radius: 10px; padding: 12px 26px; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  @media (max-width: 600px) {
+    .wrap { gap: 10px; }
+    .side { width: 100%; flex-direction: row; flex-wrap: wrap; }
+    .side .panel.info { flex: 1 1 100%; }
+    .side .panel.stat { flex: 1 1 calc(50% - 6px); }
+    .help { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="board-area">
+    <canvas id="board"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ov-title">ゲームオーバー</h2>
+      <div id="ov-sub" class="help"></div>
+      <button id="ov-btn">もう一度遊ぶ</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel stat">
+      <div class="label">スコア</div>
+      <div class="value" id="score">0</div>
+    </div>
+    <div class="panel stat">
+      <div class="label">ライン / レベル</div>
+      <div class="value" id="lines">0 / 1</div>
+    </div>
+    <div class="panel info">
+      <div class="label">NEXT</div>
+      <canvas id="next"></canvas>
+    </div>
+    <div class="panel info">
+      <div class="pad">
+        <button class="btn" data-act="rotate">⟳</button>
+        <button class="btn" data-act="left">◀</button>
+        <button class="btn" data-act="down">▼</button>
+        <button class="btn" data-act="right">▶</button>
+        <button class="btn wide" data-act="drop">落下</button>
+        <button class="btn wide" data-act="pause">一時停止</button>
+      </div>
+    </div>
+    <div class="panel info help">
+      ←→ 移動 / ↑・X 回転 / ↓ ソフトドロップ / Space 落下 / P 一時停止 / R リスタート
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLS = 10, ROWS = 20;
+  const COLORS = [null, '#22d3ee', '#facc15', '#a855f7', '#22c55e', '#ef4444', '#3b82f6', '#f97316'];
+  const SHAPES = [null,
+    [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    [[1,1],[1,1]],
+    [[0,1,0],[1,1,1],[0,0,0]],
+    [[0,1,1],[1,1,0],[0,0,0]],
+    [[1,1,0],[0,1,1],[0,0,0]],
+    [[1,0,0],[1,1,1],[0,0,0]],
+    [[0,0,1],[1,1,1],[0,0,0]]
+  ];
+
+  const boardCv = document.getElementById('board');
+  const nextCv = document.getElementById('next');
+  const bctx = boardCv.getContext('2d');
+  const nctx = nextCv.getContext('2d');
+  const overlay = document.getElementById('overlay');
+
+  let cell = 28, dpr = window.devicePixelRatio || 1;
+  let board, cur, nxt, bag = [];
+  let score, lines, level, over, paused, acc = 0, last = 0;
+
+  // ---------- レスポンシブ ----------
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const maxH = window.innerHeight * 0.72;
+    const maxW = (window.innerWidth - 32) * (window.innerWidth > 600 ? 0.5 : 0.95);
+    cell = Math.max(12, Math.floor(Math.min(maxH / ROWS, maxW / COLS)));
+    setSize(boardCv, cell * COLS, cell * ROWS, bctx);
+    const ns = Math.max(10, Math.floor(cell * 0.6));
+    setSize(nextCv, ns * 4, ns * 4, nctx, ns);
+    drawNext();
+  }
+  function setSize(cv, w, h, ctx, scale) {
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (scale) nextCv.dataset.s = scale;
+  }
+
+  // ---------- ゲームロジック ----------
+  function nextType() {
+    if (!bag.length) {
+      bag = [1,2,3,4,5,6,7];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+    }
+    return bag.pop();
+  }
+
+  function reset() {
+    board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    score = 0; lines = 0; level = 1;
+    over = false; paused = false; acc = 0; bag = [];
+    nxt = nextType();
+    spawn();
+    updateHUD();
+    overlay.classList.remove('show');
+  }
+
+  function spawn() {
+    const t = nxt;
+    nxt = nextType();
+    const m = SHAPES[t].map(r => r.slice());
+    cur = { t, m, x: Math.floor((COLS - m[0].length) / 2), y: 0 };
+    if (collide(cur.m, cur.x, cur.y)) endGame();
+    drawNext();
+  }
+
+  function collide(m, x, y) {
+    for (let r = 0; r < m.length; r++)
+      for (let c = 0; c < m[r].length; c++) {
+        if (!m[r][c]) continue;
+        const nx = x + c, ny = y + r;
+        if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+        if (ny >= 0 && board[ny][nx]) return true;
+      }
+    return false;
+  }
+
+  function move(dx, dy) {
+    if (over || paused) return false;
+    if (!collide(cur.m, cur.x + dx, cur.y + dy)) {
+      cur.x += dx; cur.y += dy;
+      return true;
+    }
+    if (dy > 0) lock();
+    return false;
+  }
+
+  function rotate() {
+    if (over || paused) return;
+    const nm = cur.m[0].map((_, i) => cur.m.map(r => r[i]).reverse());
+    for (const k of [0, -1, 1, -2, 2]) {
+      if (!collide(nm, cur.x + k, cur.y)) { cur.m = nm; cur.x += k; return; }
+    }
+  }
+
+  function hardDrop() {
+    if (over || paused) return;
+    let d = 0;
+    while (!collide(cur.m, cur.x, cur.y + 1)) { cur.y++; d++; }
+    score += d * 2;
+    lock();
+  }
+
+  function lock() {
+    cur.m.forEach((row, y) => row.forEach((v, x) => {
+      if (v && cur.y + y >= 0) board[cur.y + y][cur.x + x] = cur.t;
+    }));
+    let cleared = 0;
+    for (let y = ROWS - 1; y >= 0; y--) {
+      if (board[y].every(v => v)) {
+        board.splice(y, 1);
+        board.unshift(Array(COLS).fill(0));
+        cleared++; y++;
+      }
+    }
+    if (cleared) {
+      lines += cleared;
+      score += [0, 100, 300, 500, 800][cleared] * level;
+      level = Math.floor(lines / 10) + 1;
+    }
+    spawn();
+    updateHUD();
+  }
+
+  function endGame() {
+    over = true;
+    showOverlay('ゲームオーバー', `スコア ${score}`, 'もう一度遊ぶ');
+  }
+
+  function togglePause() {
+    if (over) return;
+    paused = !paused;
+    if (paused) showOverlay('一時停止', '再開するには下のボタンか P キー', '再開');
+    else overlay.classList.remove('show');
+  }
+
+  function showOverlay(title, sub, btn) {
+    document.getElementById('ov-title').textContent = title;
+    document.getElementById('ov-sub').textContent = sub;
+    document.getElementById('ov-btn').textContent = btn;
+    overlay.classList.add('show');
+  }
+
+  function updateHUD() {
+    document.getElementById('score').textContent = score;
+    document.getElementById('lines').textContent = `${lines} / ${level}`;
+  }
+
+  // ---------- 描画 ----------
+  function drawCell(ctx, x, y, color, s, alpha = 1) {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(x * s + 1, y * s + 1, s - 2, s - 2);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.fillRect(x * s + 1, y * s + 1, s - 2, Math.max(2, s * 0.12));
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    const s = cell;
+    bctx.clearRect(0, 0, COLS * s, ROWS * s);
+    bctx.strokeStyle = 'rgba(255,255,255,.04)';
+    for (let x = 0; x <= COLS; x++) { bctx.beginPath(); bctx.moveTo(x*s,0); bctx.lineTo(x*s,ROWS*s); bctx.stroke(); }
+    for (let y = 0; y <= ROWS; y++) { bctx.beginPath(); bctx.moveTo(0,y*s); bctx.lineTo(COLS*s,y*s); bctx.stroke(); }
+
+    for (let y = 0; y < ROWS; y++)
+      for (let x = 0; x < COLS; x++)
+        if (board[y][x]) drawCell(bctx, x, y, COLORS[board[y][x]], s);
+
+    if (cur && !over) {
+      let gy = cur.y;
+      while (!collide(cur.m, cur.x, gy + 1)) gy++;
+      cur.m.forEach((row, r) => row.forEach((v, c) => {
+        if (!v) return;
+        if (gy + r >= 0) drawCell(bctx, cur.x + c, gy + r, COLORS[cur.t], s, 0.2);
+      }));
+      cur.m.forEach((row, r) => row.forEach((v, c) => {
+        if (v && cur.y + r >= 0) drawCell(bctx, cur.x + c, cur.y + r, COLORS[cur.t], s);
+      }));
+    }
+  }
+
+  function drawNext() {
+    if (!nctx || !nxt) return;
+    const s = Number(nextCv.dataset.s) || 16;
+    nctx.clearRect(0, 0, 4 * s, 4 * s);
+    const m = SHAPES[nxt];
+    const ox = Math.floor((4 - m[0].length) / 2), oy = Math.floor((4 - m.length) / 2);
+    m.forEach((row, r) => row.forEach((v, c) => {
+      if (v) drawCell(nctx, ox + c, oy + r, COLORS[nxt], s);
+    }));
+  }
+
+  // ---------- ループ ----------
+  function frame(t) {
+    const dt = t - last; last = t;
+    if (!over && !paused) {
+      acc += dt;
+      const interval = Math.max(80, 800 - (level - 1) * 65);
+      if (acc >= interval) { acc = 0; move(0, 1); }
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 入力 ----------
+  function doAct(a) {
+    switch (a) {
+      case 'left': move(-1, 0); break;
+      case 'right': move(1, 0); break;
+      case 'down': if (move(0, 1)) { score += 1; updateHUD(); } break;
+      case 'rotate': rotate(); break;
+      case 'drop': hardDrop(); updateHUD(); break;
+      case 'pause': if (over) reset(); else togglePause(); break;
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'rotate', x: 'rotate', X: 'rotate', ' ': 'drop', p: 'pause', P: 'pause' };
+    if (e.key === 'r' || e.key === 'R' || (over && e.key === 'Enter')) { reset(); e.preventDefault(); return; }
+    const a = map[e.key];
+    if (!a) return;
+    e.preventDefault();
+    if (a === 'down' || a === 'left' || a === 'right' || !e.repeat) doAct(a);
+  });
+
+  document.querySelectorAll('[data-act]').forEach(btn => {
+    const act = btn.dataset.act;
+    let delay = null, rep = null;
+    const stop = () => { clearTimeout(delay); clearInterval(rep); rep = null; btn.classList.remove('pressed'); };
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      doAct(act);
+      if (['left', 'right', 'down'].includes(act)) {
+        delay = setTimeout(() => { rep = setInterval(() => doAct(act), 60); }, 180);
+      }
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+  });
+
+  document.getElementById('ov-btn').addEventListener('click', () => {
+    if (over) reset(); else togglePause();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !over && !paused) togglePause();
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+
+  resize();
+  reset();
+  requestAnimationFrame(t => { last = t; frame(t); });
+})();
+</script>
+</body>
+</html>
