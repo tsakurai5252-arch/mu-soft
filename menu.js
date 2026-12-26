@@ -2155,7 +2155,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // ▼ ファビコンの自動設定：favicon.png（トップページ）／ ../favicon.png（それ以外）
   //    画像が存在しない場合はエラーを出さず、何もせずにスルーする ▼
   try {
-    const faviconSrc = document.getElementById('top-page') !== null ? 'favicon.png' : '../favicon.png';
+    const faviconSrc = document.getElementById('top-page') !== null ? 'favicon.ico' : '../favicon.ico';
     const faviconProbe = new Image();
     faviconProbe.onload = () => {
       try {
