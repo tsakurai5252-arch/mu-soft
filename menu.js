@@ -2,6 +2,49 @@
 // 共通メニューのCSSスタイルを適用
 const menuStyle = document.createElement('style');
 menuStyle.textContent = `
+        @font-face {
+            font-family: 'HG正楷書体PRO', 'HGSeikaishotaiPRO';
+            src: url('https://tsakurai5252-arch.github.io/my-page/HGRSKP.TTF') format('truetype');
+            font-weight: bold;
+        }
+
+        @font-face {
+            font-family: 'HGSeikaishotaiPRO';
+            src: url('https://tsakurai5252-arch.github.io/my-page/HGRSKP.TTF') format('truetype');
+            font-weight: bold;
+        }
+
+        @font-face {
+            font-family: 'French';
+            src: url('https://tsakurai5252-arch.github.io/my-page/FRSCRIPT.TTF') format('truetype');
+            font-weight: bold;
+        }
+
+        @font-face {
+            font-family: 'HGP行書体';
+            src: url('https://tsakurai5252-arch.github.io/my-page/HGRGY.TTC') format('truetype');
+            font-weight: bold;
+        }
+
+        @font-face {
+            font-family: 'MS P明朝';
+            src: url('https://tsakurai5252-arch.github.io/my-page/msmincho.ttc') format('truetype');
+            font-weight: bold;
+        }
+
+        @font-face {
+            font-family: 'MS PMincho';
+            src: url('https://tsakurai5252-arch.github.io/my-page/msmincho.ttc') format('truetype');
+            font-weight: bold;
+        }
+
+
+        @font-face {
+            font-family: 'POP';
+            src: url('https://tsakurai5252-arch.github.io/my-page/HGRPP1.TTC') format('truetype');
+            font-weight: bold;
+        }
+
 /* ▼ 追加: カスタムプロパティ（デザイン可変用の設定） ▼ */
   :root {
     /* フォント設定 */
