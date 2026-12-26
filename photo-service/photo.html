@@ -9,7 +9,7 @@
     :root{--bg:#f3f6fb;--surface:#fff;--text:#202938;--muted:#687487;--accent:#3978d5;--accent-dark:#245db0;--border:#e1e7f0;--shadow:0 3px 14px rgba(35,55,85,.07)}
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
     #photo-app header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);padding:13px max(16px,calc((100% - 1120px)/2));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-    .brand{font-size:19px;font-weight:800;letter-spacing:.03em;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent);display:inline-block}
+    .brand-wrap{display:flex;flex-direction:column;gap:2px}.login-identity{font-size:11px;color:var(--muted);min-height:13px}.brand{font-size:19px;font-weight:800;letter-spacing:.03em;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent);display:inline-block}
     .header-actions{display:flex;align-items:center;gap:10px}.account-trigger{width:40px;height:40px;padding:0;border-radius:50%;background:#edf1f6;color:#34445c;font-size:23px;line-height:1}.account-trigger:hover{background:#e0e7f0;box-shadow:none}
     .account-wrap{position:relative;display:flex;flex-direction:column;align-items:center}.account-trigger{display:flex;align-items:center;justify-content:center;overflow:hidden}.account-trigger img{width:100%;height:100%;object-fit:cover;border-radius:50%}.account-caption{font-size:10px;color:var(--muted);white-space:nowrap;margin-top:2px}.profile-action{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu{position:absolute;right:0;top:48px;width:230px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 12px 35px rgba(20,35,60,.18);z-index:25;display:none}.account-menu.open{display:block}.account-menu button{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu button:hover{background:#f0f4fa}.account-menu button.danger{color:#b52d37}.account-meta{padding:10px 7px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:5px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.account-meta-name{width:100%;min-width:0;overflow-wrap:anywhere}.profile-settings-row{display:flex;align-items:center;gap:8px;min-height:38px}.profile-settings-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;overflow:hidden;background:#edf1f6;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#526176;font-size:17px}.profile-settings-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.profile-edit-mini{flex:0 0 auto;width:24px;height:24px;padding:0;border-radius:6px;font-size:13px;line-height:1;background:#edf1f6;color:#34445c}.profile-edit-mini:hover{background:#e0e7f0;box-shadow:none;transform:none}
     .crop-overlay{position:fixed;inset:0;z-index:150;background:rgba(8,15,27,.82);display:none;align-items:center;justify-content:center;padding:16px}.crop-overlay.open{display:flex}.crop-panel{width:min(440px,100%);background:#fff;color:var(--text);border-radius:16px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.35)}.crop-panel h3{margin:0 0 7px;font-size:17px}.crop-help{font-size:12px;color:var(--muted);margin:0 0 13px}.crop-stage{width:min(300px,75vw);height:min(300px,75vw);margin:0 auto 14px;border-radius:50%;overflow:hidden;background:#e8edf4;touch-action:none;cursor:grab;border:2px solid #d7dfeb}.crop-stage:active{cursor:grabbing}.crop-stage canvas{width:100%;height:100%;display:block}.crop-zoom{display:flex;align-items:center;gap:10px;font-size:12px}.crop-zoom input{flex:1;min-width:0}.crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
@@ -60,7 +60,7 @@
       <h1 id="authTitle">ログイン</h1><p>アカウントでログイン、または新規登録してください。</p>
       <input id="authUsername" type="text" placeholder="ユーザー名" autocomplete="username">
       <input id="authPassword" type="password" placeholder="パスワード" autocomplete="current-password">
-      <div class="auth-actions"><button id="loginButton" type="button">ログイン</button><button id="registerButton" type="button" class="secondary">新規登録</button></div>
+      <div class="auth-actions"><button id="loginButton" type="button">ログイン</button><button id="registerButton" type="button" class="secondary">新規登録</button></div><button id="recoverAccountButton" class="secondary" type="button" style="width:100%;margin-top:10px">復元用コードでアカウントを復元</button>
       <div class="auth-error" id="authError" role="alert"></div>
     </div>
   </div>
@@ -79,7 +79,7 @@
 <div id="photo-app">
 <section id="01">
   <header>
-    <div class="brand">共有フォト</div>
+    <div class="brand-wrap"><div class="brand">共有フォト</div><div id="loginIdentity" class="login-identity" aria-live="polite"></div></div>
     <div class="header-actions">
       <div class="storage-badge" id="storageInfo">使用容量: 集計中...</div>
       <div class="storage-badge" id="gasVersion">バージョン: 確認中...</div>
@@ -89,6 +89,10 @@
           <div class="account-meta"><span class="account-meta-name" id="accountMeta">未ログイン</span><div class="profile-settings-row"><div class="profile-settings-avatar" id="profileSettingsAvatar" aria-label="プロフィール画像">⋮</div><button class="profile-edit-mini" id="profileImageButton" type="button" title="プロフィール画像を設定" aria-label="プロフィール画像を設定">✎</button></div></div><button class="profile-action" id="profileImageRemove" type="button">プロフィール画像を削除</button><input id="profileImageInput" type="file" accept="image/*" style="display:none">
           <button id="switchAccount" type="button">アカウントを切り替え</button>
           <button id="logoutButton" type="button">ログアウト</button>
+          <button id="changePasswordButton" type="button">パスワードを変更</button>
+          <button id="changeUsernameButton" type="button">ユーザー名を変更</button>
+          <button id="recoverySetupButton" type="button">復元用コード・質問を設定</button>
+          <button id="recoverWhileLoggedInButton" type="button">復元用コードでユーザー名・パスワードを変更</button>
           <button id="deleteAccountButton" class="danger" type="button">アカウントを削除</button>
         </div>
       </div>
@@ -175,10 +179,11 @@
 </center>
 </div><!-- /#photo-app -->
   <script>
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbygw6OW5tnJTzvfYYqUzxQkysoMhNWTFkhviaMjQuxvTlheBTTadPcYBjKEYCw6kf7nSw/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzJLK0VLuIB3v_-p8llnWFPGfbawWQG_fqKszPZplyGIGx7PtmCR6nzxFbit_kr_0Sz9A/exec';
     const TOKEN_KEY = 'shared_photo_session_v2';
     const COMPRESS_KEY = 'shared_photo_compress_enabled_v1';
     const PROFILE_KEY = 'shared_photo_profile_image_v1';
+const galleryEl = document.getElementById('gallery');
     // セッショントークンはlocalStorageに永続保存。タブやブラウザを閉じても保持し、
     // アカウント切替・ログアウト・アカウント削除・管理者による停止時のみ破棄される。
     function savePersistentSession(token) { localStorage.setItem(TOKEN_KEY, token); }
@@ -221,13 +226,20 @@
     function updateAccountMenu() {
       const admin = session && session.role === 'admin';
       document.getElementById('accountMeta').textContent = session ? (session.username + (admin ? ' ・ Admin' : ' ・ ユーザー')) : '未ログイン';
+      document.getElementById('loginIdentity').textContent = session ? (session.username + 'としてログイン中') : '';
       const trigger = document.getElementById('accountTrigger');
-      const profile = session && session.profileImage;
-      trigger.innerHTML = profile ? '<img alt="プロフィール画像">' : '⋮';
-      if (profile) trigger.querySelector('img').src = profile;
       const settingsAvatar = document.getElementById('profileSettingsAvatar');
-      settingsAvatar.innerHTML = profile ? '<img alt="プロフィール画像">' : '⋮';
-      if (profile) settingsAvatar.querySelector('img').src = profile;
+      const profile = session ? (session.profileImage || localStorage.getItem(PROFILE_KEY + ':' + session.username) || '') : '';
+      // 画像読み込みのたびにボタン全体を作り直さず、未取得時の一瞬の三点リーダー化を防ぐ。
+      [trigger, settingsAvatar].forEach((node) => {
+        if (profile) {
+          let img = node.querySelector('img');
+          if (!img) { node.textContent = ''; img = document.createElement('img'); img.alt = 'プロフィール画像'; node.appendChild(img); }
+          if (img.src !== profile) img.src = profile;
+        } else {
+          node.textContent = '⋮';
+        }
+      });
       document.getElementById('profileImageButton').disabled = !session;
       document.getElementById('profileImageRemove').disabled = !session || !profile;
       document.getElementById('deleteAccountButton').disabled = !session || admin;
@@ -235,6 +247,7 @@
       document.getElementById('deleteAccountButton').title = admin ? 'Adminアカウントは削除できません' : '';
       document.getElementById('switchAccount').disabled = !session;
       document.getElementById('logoutButton').disabled = !session;
+      ['changePasswordButton','changeUsernameButton','recoverySetupButton','recoverWhileLoggedInButton'].forEach(id => document.getElementById(id).disabled = !session);
     }
     function hideStartup() { document.getElementById('startupScreen').classList.add('hidden'); }
     async function authenticate(action) {
@@ -248,7 +261,8 @@
         const result = await apiPost({ action, username, password });
         if (!result.ok) throw new Error(result.error || '認証に失敗しました');
         savePersistentSession(result.token);
-        session = { username: result.username, role: result.role, profileImage: result.profileImage || '' };
+        session = { username: result.username, role: result.role, profileImage: typeof result.profileImage === 'string' ? result.profileImage : (localStorage.getItem(PROFILE_KEY + ':' + result.username) || '') };
+        if (typeof result.profileImage === 'string') { if (result.profileImage) localStorage.setItem(PROFILE_KEY + ':' + result.username, result.profileImage); else localStorage.removeItem(PROFILE_KEY + ':' + result.username); }
         setAuthVisible(false); updateAccountMenu();
         document.getElementById('accountMenu').classList.remove('open');
         await loadGallery(); clearNetworkStatus(250);
@@ -342,7 +356,7 @@
         const dataUrl = cropCanvas.toDataURL('image/jpeg', .88);
         const result = await apiPost({action:'set_profile_image', token:localStorage.getItem(TOKEN_KEY), imageBase64:dataUrl});
         if (!result.ok) throw new Error(result.error || '保存に失敗しました');
-        session.profileImage = dataUrl; updateAccountMenu(); closeProfileCrop(); clearNetworkStatus(250);
+        session.profileImage = dataUrl; localStorage.setItem(PROFILE_KEY + ':' + session.username, dataUrl); updateAccountMenu(); closeProfileCrop(); clearNetworkStatus(250);
       } catch(err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
     });
     document.getElementById('profileImageRemove').addEventListener('click', async () => {
@@ -350,10 +364,123 @@
       try {
         const result = await apiPost({action:'set_profile_image', token:localStorage.getItem(TOKEN_KEY), imageBase64:''});
         if (!result.ok) throw new Error(result.error || '削除に失敗しました');
-        session.profileImage = ''; updateAccountMenu();
+        session.profileImage = ''; localStorage.removeItem(PROFILE_KEY + ':' + session.username); updateAccountMenu();
       } catch(err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
     });
-    const galleryEl = document.getElementById('gallery');
+    const RECOVERY_QUESTIONS = [
+      '最初に飼ったペットの名前は？', '子どもの頃に住んでいた地域の名前は？', '好きな給食・食べ物は？',
+      '初めて通った学校・幼稚園・保育園の名前は？', '好きな本・作品のタイトルは？', '自分で決めた合言葉は？'
+    ];
+    function askRequired(label) { const v = prompt(label); return v === null ? null : v.trim(); }
+    async function accountAction(payload, successText) {
+      const result = await apiPost(Object.assign({token:localStorage.getItem(TOKEN_KEY)}, payload));
+      if (!result.ok) throw new Error(result.error || '処理に失敗しました');
+      if (result.username && session) session.username = result.username;
+      updateAccountMenu(); setNetworkStatus(successText || '変更しました'); clearNetworkStatus(1800); return result;
+    }
+    document.getElementById('changePasswordButton').addEventListener('click', async () => {
+      if (!session) return;
+      const current = askRequired('現在のパスワードを入力してください'); if (current === null) return;
+      const next = askRequired('新しいパスワードを入力してください'); if (next === null) return;
+      if (next.length < 6) { alert('新しいパスワードは6文字以上にしてください。'); return; }
+      try { await accountAction({action:'change_password',currentPassword:current,newPassword:next}, 'パスワードを変更しました'); alert('パスワードを変更しました。'); }
+      catch(e) { alert(e.message); }
+    });
+    document.getElementById('changeUsernameButton').addEventListener('click', async () => {
+      if (!session) return;
+      const current = askRequired('現在のユーザー名を入力してください'); if (current === null) return;
+      const next = askRequired('新しいユーザー名を入力してください'); if (next === null) return;
+      try { const r = await accountAction({action:'change_username',currentUsername:current,newUsername:next}, 'ユーザー名を変更しました');
+        if (r.username) { localStorage.setItem(PROFILE_KEY + ':' + r.username, session.profileImage || ''); }
+        alert('ユーザー名を変更しました。'); }
+      catch(e) { alert(e.message); }
+    });
+    document.getElementById('recoverySetupButton').addEventListener('click', async () => {
+      if (!session) return;
+      try {
+        const questions = [];
+        for (let i=0;i<3;i++) {
+          const menu = RECOVERY_QUESTIONS.map((q,n)=>(n+1)+'. '+q).join('\n');
+          const choice = askRequired('次の選択肢から、本人確認に使用するものを選択し、番号を入力してください。（1～6） \n【質問'+(i+1)+'を設定します】 (全3問中'+(i+1)+'問目)\n'+menu);
+          if (choice === null) return;
+          const n = Number(choice); if (!Number.isInteger(n) || n<1 || n>RECOVERY_QUESTIONS.length || questions.some(x=>x.questionId===n-1)) { alert('重複しない1～6の番号を選択してください。'); return; }
+          const answer = askRequired(RECOVERY_QUESTIONS[n-1]); if (answer === null || !answer) { alert('回答を入力してください。'); return; }
+          questions.push({questionId:n-1,answer:answer});
+        }
+        const r = await accountAction({action:'setup_recovery',questions:questions}, '復元用コードを発行しました');
+        prompt('この復元用コードを安全な場所に保存してください。再表示できません。', r.recoveryCode);
+      } catch(e) { alert(e.message); }
+    });
+    document.getElementById('recoverAccountButton').addEventListener('click', async () => {
+      const code = askRequired('保存してある復元用コードを入力してください'); if (code === null || !code) return;
+      try {
+        const q = await apiPost({action:'get_recovery_questions',recoveryCode:code});
+        if (!q.ok) throw new Error(q.error || '復元用コードを確認できません');
+        const answers = [];
+        q.questions.forEach(item => answers.push(askRequired('本人確認 '+(answers.length+1)+'：'+item.text)));
+        if (answers.some(a=>a===null || !a)) return;
+        const newUsername = askRequired('新しいユーザー名を入力してください'); if (newUsername === null || !newUsername) return;
+        const newPassword = askRequired('新しいパスワードを入力してください（6文字以上）'); if (newPassword === null || newPassword.length<6) return;
+        const r = await apiPost({action:'recover_account',recoveryCode:code,answers:answers,newUsername:newUsername,newPassword:newPassword});
+        if (!r.ok) throw new Error(r.error || '復元に失敗しました');
+        if (r.newRecoveryCode) prompt('復元用コードは安全のため更新されました。新しいコードを保存してください。', r.newRecoveryCode);
+        if (r.newRecoveryCode) {
+          prompt('復元用コードは安全のため更新されました。新しいコードを保存してください。', r.newRecoveryCode);
+        }
+        savePersistentSession(r.token); session={username:r.username,role:'user',profileImage:r.profileImage||''};
+        if (r.profileImage) localStorage.setItem(PROFILE_KEY+':'+r.username,r.profileImage);
+        setAuthVisible(false); updateAccountMenu(); await loadGallery(); alert('アカウント情報を復元・変更しました。');
+      } catch(e) { alert(e.message); }
+    });
+
+
+    // ログイン中：復元用コードと本人確認回答を使って、ユーザー名・パスワードを変更する。
+    document.getElementById('recoverWhileLoggedInButton').addEventListener('click', async () => {
+      if (!session || session.role !== 'user') {
+        alert('一般ユーザーでログインしてください。');
+        return;
+      }
+      const code = askRequired('保存してある復元用コードを入力してください');
+      if (code === null || !code) return;
+      try {
+        const q = await apiPost({action:'get_recovery_questions', recoveryCode:code});
+        if (!q.ok) throw new Error(q.error || '復元用コードを確認できません');
+        const answers = [];
+        for (let i=0; i<q.questions.length; i++) {
+          const answer = askRequired('本人確認 '+(i+1)+'：'+q.questions[i].text);
+          if (answer === null || !answer) return;
+          answers.push(answer);
+        }
+        const newUsername = askRequired('新しいユーザー名を入力してください');
+        if (newUsername === null || !newUsername.trim()) return;
+        const newPassword = askRequired('新しいパスワードを入力してください（6文字以上）');
+        if (newPassword === null || newPassword.length < 6) return;
+        const result = await apiPost({
+          action:'recover_account',
+          token:localStorage.getItem(TOKEN_KEY) || '',
+          recoveryCode:code,
+          answers:answers,
+          newUsername:newUsername,
+          newPassword:newPassword,
+          loggedInChange:true
+        });
+        if (result.newRecoveryCode) {
+          prompt('復元用コードは安全のため更新されました。新しいコードを保存してください。', result.newRecoveryCode);
+        }
+        if (!result.ok) throw new Error(result.error || 'アカウント情報の変更に失敗しました');
+        if (result.newRecoveryCode) prompt('復元用コードは安全のため更新されました。新しいコードを保存してください。', result.newRecoveryCode);
+        savePersistentSession(result.token);
+        session = {username:result.username, role:'user', profileImage:result.profileImage || ''};
+        if (result.profileImage) localStorage.setItem(PROFILE_KEY+':'+result.username,result.profileImage);
+        updateAccountMenu();
+        await loadGallery();
+        alert('本人確認が完了し、ユーザー名とパスワードを変更しました。');
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+
+
     const tabsEl = document.getElementById('photographerTabs');
     const storageInfoEl = document.getElementById('storageInfo');
     const networkStatusEl = document.getElementById('networkStatus');
@@ -721,7 +848,8 @@
           document.getElementById('adminPanel').style.display = 'none'; renderNotices([]);
           hideStartup(); clearNetworkStatus(250); return;
         }
-        session = { username: data.username, role: data.role, profileImage: data.profileImage || '' };
+        session = { username: data.username, role: data.role, profileImage: typeof data.profileImage === 'string' ? data.profileImage : (localStorage.getItem(PROFILE_KEY + ':' + data.username) || '') };
+        if (typeof data.profileImage === 'string') { if (data.profileImage) localStorage.setItem(PROFILE_KEY + ':' + data.username, data.profileImage); else localStorage.removeItem(PROFILE_KEY + ':' + data.username); }
         setAuthVisible(false); updateAccountMenu();
         renderNotices(data.notices || []);
         const isAdmin = session.role === 'admin';
