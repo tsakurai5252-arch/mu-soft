@@ -2467,14 +2467,39 @@ ellipsisItemsHTML = `
         ${deviceSwitchHTML}
       `;
 
-    } else {
-      tocItemsHTML = `
+} else {
+      // どれにも該当しない場合、id付きの section から目次名を取得して組み立てる
+      const sections = document.querySelectorAll("section[id]");
+      const items = [];
+
+      sections.forEach((section) => {
+        const id = section.id;
+        const heading = section.querySelector("h2, h3");
+        const tocTitle = (
+          section.dataset.toc ||
+          (heading ? heading.textContent : "")
+        ).trim();
+
+        // 目次名が取得できたものだけ追加する
+        if (id && tocTitle) {
+          items.push(`<a href="#${id}" class="toc-item">${tocTitle}</a>`);
+        }
+      });
+
+      if (items.length > 0) {
+        tocItemsHTML = items.join("\n        ");
+        ellipsisItemsHTML = `
+        ${deviceSwitchHTML}
+      `;
+      } else {
+        tocItemsHTML = `
         <p>形式を識別できませんでした。</p>
       `;
-      ellipsisItemsHTML = `
+        ellipsisItemsHTML = `
         <p>形式を識別できませんでした。</p>
         ${deviceSwitchHTML}
       `;
+      }
     }
 
     // ▼ 角丸枠内の表示切り替え（いまいるページならテキスト、それ以外ならリンク）
@@ -2649,14 +2674,23 @@ ellipsisItemsHTML = `
       let categoryName = '';
       let categoryHref = '';
 
-      if (currentPath.includes('keihin_list/')) {
-        categoryName = '景品リスト';
+      if (currentPath.includes('about/')) {
+        categoryName = 'その他';
         categoryHref = '#';
-      } else if (currentPath.includes('music_link')) {
-        categoryName = '音楽リンク';
+      } else if (currentPath.includes('manual/')) {
+        categoryName = 'マニュアル';
+        categoryHref = '#';
+      } else if (currentPath.includes('download/')) {
+        categoryName = 'ダウンロード';
+        categoryHref = '#';
+      } else if (currentPath.includes('app/')) {
+        categoryName = 'Webアプリ・ゲーム';
         categoryHref = '#';
       } else if (currentPath.includes('html/')) {
         categoryName = 'html';
+        categoryHref = '#';
+      } else if (currentPath.includes('photo-service/')) {
+        categoryName = '共有フォト関連';
         categoryHref = '#';
       } else {
         categoryName = 'ホーム';
