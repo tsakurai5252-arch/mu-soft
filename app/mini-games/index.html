@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ミニゲーム集</title>
+<style>
+:root{--bg:#0f1224;--card:#1b2140;--ink:#eef1ff;--sub:#9aa3d1;--acc:#ff5d8f;--acc2:#42e8c4;--warn:#ffc857;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;background:radial-gradient(circle at 20% 10%,#2a1f5c,transparent 50%),radial-gradient(circle at 90% 90%,#0b4a4a,transparent 45%),var(--bg);color:var(--ink);min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+h1{font-size:clamp(1.3rem,4vw,2rem);text-align:center;padding:1rem;letter-spacing:.1em;text-shadow:0 0 18px var(--acc)}
+.wrap{max-width:720px;margin:0 auto;padding:0 1rem 2rem}
+.menu{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.tile{background:var(--card);border:1px solid #2f3870;border-radius:var(--r);padding:1.2rem;cursor:pointer;transition:transform .25s,box-shadow .25s;text-align:left;color:inherit;font:inherit}
+.tile:hover,.tile:focus-visible{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 30px #0008;outline:none}
+.tile b{display:block;font-size:1.1rem;margin-bottom:.4rem;color:var(--acc2)}
+.tile span{color:var(--sub);font-size:.9rem;line-height:1.5}
+.screen{display:none;animation:fadeIn .4s ease}
+.screen.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.btn{background:linear-gradient(135deg,var(--acc),#ff9a5c);border:0;color:#fff;font:inherit;font-weight:700;padding:.7rem 1.3rem;border-radius:999px;cursor:pointer;box-shadow:0 6px 18px #ff5d8f55;transition:transform .15s,filter .2s}
+.btn:hover{transform:scale(1.05);filter:brightness(1.1)}
+.btn:active{transform:scale(.95)}
+.btn.ghost{background:transparent;border:1px solid #4a548f;box-shadow:none;color:var(--sub)}
+.panel{background:var(--card);border-radius:var(--r);padding:1.2rem;border:1px solid #2f3870;position:relative;overflow:hidden}
+.score{font-variant-numeric:tabular-nums;font-size:1.1rem;color:var(--warn);font-weight:700}
+.msg{text-align:center;min-height:1.6em;margin:.7rem 0;font-weight:700}
+.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.flash{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:50}
+.flash.go{animation:flash .35s ease-out}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}}
+.particle{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:60;animation:boom .8s ease-out forwards}
+@keyframes boom{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+/* stop */
+.track{position:relative;height:70px;background:#0a0e20;border-radius:14px;margin:1rem 0;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#42e8c455,#42e8c4aa,#42e8c455);box-shadow:0 0 20px #42e8c4}
+.needle{position:absolute;top:-6px;bottom:-6px;width:6px;background:var(--acc);border-radius:3px;box-shadow:0 0 14px var(--acc)}
+.big{font-size:clamp(2rem,8vw,3rem);text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+/* run */
+#runCv{width:100%;height:auto;aspect-ratio:2/1;display:block;border-radius:14px;background:linear-gradient(#1b2350,#0a0e20);touch-action:none}
+/* match */
+.board{display:grid;gap:6px;grid-template-columns:repeat(6,1fr);user-select:none;touch-action:manipulation}
+.gem{aspect-ratio:1;border-radius:50%;cursor:pointer;border:0;transition:transform .25s,opacity .3s;box-shadow:inset -4px -6px 0 #0005,inset 4px 4px 0 #fff4}
+.gem.sel{transform:scale(1.15);box-shadow:0 0 0 3px #fff,0 0 16px #fff}
+.gem.gone{transform:scale(0);opacity:0}
+.gem.fall{animation:fall .4s ease-in}
+@keyframes fall{from{transform:translateY(-40px);opacity:.3}to{transform:none;opacity:1}}
+/* typing */
+.word{font-size:clamp(1.6rem,6vw,2.4rem);text-align:center;font-weight:800;letter-spacing:.08em;margin:1rem 0;min-height:1.4em}
+.letters span{color:var(--sub)}
+.letters span.ok{color:var(--acc2)}
+.letters span.ng{color:var(--acc)}
+input.type{width:100%;font:inherit;font-size:1.1rem;padding:.8rem 1rem;border-radius:12px;border:2px solid #3b4680;background:#0a0e20;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
+input.type:focus{border-color:var(--acc2);box-shadow:0 0 0 4px #42e8c433}
+.timer{height:8px;background:#0a0e20;border-radius:999px;overflow:hidden;margin:.8rem 0}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc2),var(--warn));transition:width .1s linear}
+/* spot */
+.spots{display:grid;gap:4px;margin:.8rem auto;max-width:min(100%,460px)}
+.spots .c{aspect-ratio:1;border-radius:6px;cursor:pointer;transition:transform .15s,filter .2s}
+.spots .c:hover{transform:scale(1.06);filter:brightness(1.15)}
+.spots .c.hit{animation:ring .7s ease-out;outline:3px solid var(--acc2);outline-offset:-3px}
+.spots .c.miss{animation:shake .4s}
+@keyframes ring{0%{box-shadow:0 0 0 0 #42e8c4}100%{box-shadow:0 0 0 22px #42e8c400}}
+.lv{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:.5rem 0}
+.chip{border:1px solid #4a548f;background:none;color:var(--sub);padding:.4rem .9rem;border-radius:999px;cursor:pointer;font:inherit;transition:all .2s}
+.chip.on{background:var(--acc2);color:#0a0e20;border-color:var(--acc2)}
+.result{text-align:center;padding:1rem 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>✦ MINI GAMES ✦</h1>
+<div class="wrap">
+
+<!-- MENU -->
+<section id="menu" class="screen on">
+  <div class="menu">
+    <button class="tile" data-go="stop"><b>① ピタッとストップ</b><span>反射神経勝負。ゾーンの中で止めよう</span></button>
+    <button class="tile" data-go="run"><b>② ブロックよけラン</b><span>ジャンプで障害物を回避。スコアを稼ごう</span></button>
+    <button class="tile" data-go="match"><b>③ 3色そろえパズル</b><span>隣り合う宝石を入れ替えて3つそろえよう</span></button>
+    <button class="tile" data-go="type"><b>④ 10秒タイピング</b><span>10秒で何語打てる？スピード勝負</span></button>
+    <button class="tile" data-go="spot"><b>⑤ まちがい探し</b><span>1マスだけ違うところを見つけよう</span></button>
+  </div>
+</section>
+
+<!-- STOP -->
+<section id="stop" class="screen">
+  <div class="bar"><button class="btn ghost" data-back>← メニュー</button><span class="score" id="stopBest">ベスト: -</span></div>
+  <div class="panel">
+    <div class="big" id="stopBig">-</div>
+    <div class="track" id="track"><div class="zone" id="zone"></div><div class="needle" id="needle"></div></div>
+    <div class="msg" id="stopMsg">ボタンで開始、ゾーンに入ったらタップ！</div>
+    <div style="text-align:center"><button class="btn" id="stopBtn">スタート</button></div>
+  </div>
+</section>
+
+<!-- RUN -->
+<section id="run" class="screen">
+  <div class="bar"><button class="btn ghost" data-back>← メニュー</button><span class="score">SCORE <span id="runScore">0</span></span></div>
+  <div class="panel">
+    <canvas id="runCv" width="800" height="400"></canvas>
+    <div class="msg" id="runMsg">タップ / Space でジャンプ</div>
+    <div style="text-align:center"><button class="btn" id="runBtn">スタート</button></div>
+  </div>
+</section>
+
+<!-- MATCH -->
+<section id="match" class="screen">
+  <div class="bar"><button class="btn ghost" data-back>← メニュー</button><span class="score">SCORE <span id="mScore">0</span></span><button class="btn ghost" id="mReset">リセット</button></div>
+  <div class="panel">
+    <div class="board" id="board"></div>
+    <div class="msg" id="mMsg">隣の宝石をタップして入れ替え</div>
+  </div>
+</section>
+
+<!-- TYPE -->
+<section id="type" class="screen">
+  <div class="bar"><button class="btn ghost" data-back>← メニュー</button><span class="score">正解 <span id="tCount">0</span></span></div>
+  <div class="panel">
+    <div class="timer"><i id="tBar"></i></div>
+    <div class="word" id="tWord">START</div>
+    <input class="type" id="tIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに入力→Enter" disabled>
+    <div style="text-align:center;margin-top:1rem"><button class="btn" id="tBtn">スタート</button></div>
+    <div class="msg" id="tMsg"></div>
+  </div>
+</section>
+
+<!-- SPOT -->
+<section id="spot" class="screen">
+  <div class="bar"><button class="btn ghost" data-back>← メニュー</button><span class="score">残り <span id="sLeft">0</span></span></div>
+  <div class="panel">
+    <div class="lv" id="levels">
+      <button class="chip on" data-n="3">3×3</button><button class="chip" data-n="5">5×5</button><button class="chip" data-n="8">8×8</button>
+    </div>
+    <div class="spots" id="spots"></div>
+    <div class="msg" id="sMsg">違うマスをタップ！</div>
+    <div style="text-align:center"><button class="btn" id="sBtn">新しい問題</button></div>
+  </div>
+</section>
+
+</div>
+<div class="flash" id="flash"></div>
+
+<script>
+// ---------- 共通 ----------
+const $ = s => document.querySelector(s);
+const show = id => {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (id !== 'run') runStop(); if (id !== 'type') typeStop(); if (id !== 'stop') stopStop();
+};
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show('menu'));
+
+let ac;
+function beep(f=440, d=.12, t='sine', v=.15){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = t; o.frequency.value = f; g.gain.value = v;
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  }catch(e){}
+}
+function flash(){ const f=$('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+function burst(x, y, colors=['#ff5d8f','#42e8c4','#ffc857','#8ab4ff']){
+  for(let i=0;i<14;i++){
+    const p=document.createElement('div'); p.className='particle';
+    const a=Math.random()*Math.PI*2, d=40+Math.random()*90;
+    p.style.left=x+'px'; p.style.top=y+'px'; p.style.background=colors[i%colors.length];
+    p.style.setProperty('--dx',Math.cos(a)*d+'px'); p.style.setProperty('--dy',Math.sin(a)*d+'px');
+    document.body.appendChild(p); setTimeout(()=>p.remove(),850);
+  }
+}
+const at = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; };
+
+// ---------- ① ピタッとストップ ----------
+let sT=null, sPos=0, sDir=1, sRun=false, sStart=0, sBest=null, sZone;
+const track=$('#track'), needle=$('#needle'), zone=$('#zone');
+function placeZone(){
+  const w = .14 + Math.random()*.08, left = .15 + Math.random()*(.85-w);
+  zone.style.left = (left*100)+'%'; zone.style.width = (w*100)+'%';
+  sZone = [left, left+w];
+}
+function stopFrame(){
+  sPos += sDir * (0.012 + Math.min(0.012, (performance.now()-sStart)/60000));
+  if (sPos >= 1){ sPos = 1; sDir = -1; } if (sPos <= 0){ sPos = 0; sDir = 1; }
+  needle.style.left = (sPos*100)+'%';
+  sT = requestAnimationFrame(stopFrame);
+}
+$('#stopBtn').onclick = () => {
+  if (!sRun){
+    sRun=true; sPos=0; sDir=1; sStart=performance.now(); placeZone();
+    $('#stopBtn').textContent='ストップ！'; $('#stopMsg').textContent='今だ！';
+    $('#stopBig').textContent='';
+    stopFrame();
+  } else {
+    cancelAnimationFrame(sT); sRun=false;
+    const hit = sPos >= sZone[0] && sPos <= sZone[1];
+    const center = (sZone[0]+sZone[1])/2, score = Math.max(0, Math.round(100 - Math.abs(sPos-center)*600));
+    if (hit){
+      beep(880,.2,'triangle'); flash(); burst(...at(needle));
+      $('#stopMsg').textContent = `ナイス！ ドンピシャ度 ${score}%`; $('#stopMsg').className='msg pop';
+      if (sBest===null || score>sBest){ sBest=score; $('#stopBest').textContent='ベスト: '+score+'%'; }
+      $('#stopBig').textContent = score+'%';
+    } else {
+      beep(160,.3,'sawtooth',.12); track.classList.remove('shake'); void track.offsetWidth; track.classList.add('shake');
+      $('#stopMsg').textContent='はずれ…もう一度！'; $('#stopMsg').className='msg';
+      $('#stopBig').textContent='MISS';
+    }
+    $('#stopBtn').textContent='もう一回';
+  }
+};
+function stopStop(){ cancelAnimationFrame(sT); sRun=false; $('#stopBtn').textContent='スタート'; }
+
+// ---------- ② ブロックよけラン ----------
+const cv=$('#runCv'), cx=cv.getContext('2d');
+let rRun=false, rFrame=0, rScore=0, rSpeed, rObs, rP, rVy, rGround=340, rAnim=null, rStars=[];
+function rReset(){
+  rObs=[]; rP={x:90,y:rGround-60,w:44,h:60}; rVy=0; rScore=0; rSpeed=6; rFrame=0;
+  rStars=Array.from({length:40},()=>({x:Math.random()*800,y:Math.random()*300,s:Math.random()*2+.5}));
+}
+function rJump(){ if (!rRun){ return; } if (rP.y >= rGround-rP.h-1){ rVy=-15; beep(520,.1,'square',.08); } }
+function rLoop(){
+  rFrame++; rScore++; $('#runScore').textContent = rScore;
+  if (rFrame % 6 === 0) rSpeed = Math.min(14, rSpeed + .02);
+  rVy += .85; rP.y += rVy; if (rP.y > rGround-rP.h){ rP.y = rGround-rP.h; rVy = 0; }
+  if (rFrame % Math.max(45, 95 - Math.floor(rFrame/200)) === 0){
+    const h = Math.random()<.4 ? 80 : 40, w = 28 + Math.random()*22;
+    rObs.push({x:830, y:rGround-h, w, h});
+  }
+  rObs.forEach(o => o.x -= rSpeed);
+  rObs = rObs.filter(o => o.x > -60);
+  for (const o of rObs){
+    if (rP.x < o.x+o.w-6 && rP.x+rP.w-6 > o.x && rP.y < o.y+o.h-4 && rP.y+rP.h-4 > o.y){
+      return rOver();
+    }
+  }
+  // draw
+  cx.clearRect(0,0,800,400);
+  cx.fillStyle='#fff'; rStars.forEach(s=>{ s.x -= s.s*.4; if(s.x<0){s.x=800;} cx.globalAlpha=.4+s.s*.2; cx.fillRect(s.x,s.y,2,2); });
+  cx.globalAlpha=1;
+  cx.fillStyle='#2a3570'; cx.fillRect(0,rGround,800,60);
+  cx.fillStyle='#42e8c4'; cx.fillRect(0,rGround,800,3);
+  const bob = rP.y < rGround-rP.h ? 0 : Math.sin(rFrame*.4)*2;
+  cx.save(); cx.shadowColor='#ff5d8f'; cx.shadowBlur=16; cx.fillStyle='#ff5d8f';
+  cx.beginPath(); cx.roundRect(rP.x, rP.y+bob, rP.w, rP.h, 10); cx.fill();
+  cx.fillStyle='#fff'; cx.fillRect(rP.x+26, rP.y+14+bob, 8, 8); cx.restore();
+  cx.fillStyle='#ffc857'; cx.shadowColor='#ffc857'; cx.shadowBlur=12;
+  rObs.forEach(o => { cx.beginPath(); cx.roundRect(o.x, o.y, o.w, o.h, 6); cx.fill(); });
+  cx.shadowBlur=0;
+  rAnim = requestAnimationFrame(rLoop);
+}
+function rOver(){
+  rRun=false; cancelAnimationFrame(rAnim); beep(140,.5,'sawtooth',.2);
+  cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake');
+  flash(); burst(...at(cv));
+  $('#runMsg').textContent = `ゲームオーバー！ スコア ${rScore}`; $('#runMsg').className='msg pop';
+  $('#runBtn').textContent='リトライ';
+}
+function runStop(){ rRun=false; cancelAnimationFrame(rAnim); }
+$('#runBtn').onclick = () => { rReset(); rRun=true; $('#runMsg').textContent=''; $('#runMsg').className='msg'; $('#runBtn').textContent='再スタート'; rLoop(); };
+cv.addEventListener('pointerdown', e => { e.preventDefault(); rJump(); });
+addEventListener('keydown', e => { if (e.code==='Space' && $('#run').classList.contains('on')){ e.preventDefault(); rJump(); } });
+rReset(); rScore=0; cx.fillStyle='#0a0e20'; cx.fillRect(0,0,800,400);
+
+// ---------- ③ 3色そろえパズル ----------
+const COLS=['#ff5d8f','#42e8c4','#ffc857','#8ab4ff','#c89bff'], N=6;
+let grid=[], mSel=null, mScore=0, busy=false;
+const board=$('#board');
+const rnd = () => Math.floor(Math.random()*COLS.length);
+function mInit(){
+  do { grid = Array.from({length:N},()=>Array.from({length:N},rnd)); } while(findMatches().size);
+  mScore=0; $('#mScore').textContent=0; mSel=null; busy=false; render();
+}
+function render(anim=false){
+  board.innerHTML='';
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const g=document.createElement('button'); g.className='gem'+(anim?' fall':'');
+    g.style.background=`radial-gradient(circle at 35% 30%,#fff9,${COLS[grid[r][c]]} 45%,${COLS[grid[r][c]]}cc)`;
+    if (mSel && mSel[0]===r && mSel[1]===c) g.classList.add('sel');
+    g.onclick=()=>mTap(r,c); board.appendChild(g);
+  }
+}
+function findMatches(){
+  const s=new Set();
+  for(let r=0;r<N;r++) for(let c=0;c<N-2;c++){ const v=grid[r][c]; if(v>=0&&v===grid[r][c+1]&&v===grid[r][c+2]){ s.add(r+','+c); s.add(r+','+(c+1)); s.add(r+','+(c+2)); } }
+  for(let c=0;c<N;c++) for(let r=0;r<N-2;r++){ const v=grid[r][c]; if(v>=0&&v===grid[r+1][c]&&v===grid[r+2][c]){ s.add(r+','+c); s.add((r+1)+','+c); s.add((r+2)+','+c); } }
+  return s;
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function mTap(r,c){
+  if (busy) return;
+  if (!mSel){ mSel=[r,c]; render(); return; }
+  const [pr,pc]=mSel;
+  if (Math.abs(pr-r)+Math.abs(pc-c)!==1){ mSel=[r,c]; render(); return; }
+  mSel=null; busy=true;
+  [grid[pr][pc],grid[r][c]]=[grid[r][c],grid[pr][pc]]; render();
+  await sleep(180);
+  if (!findMatches().size){
+    [grid[pr][pc],grid[r][c]]=[grid[r][c],grid[pr][pc]];
+    board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
+    beep(180,.15,'square',.08); $('#mMsg').textContent='そろわない…'; render(); busy=false; return;
+  }
+  let chain=0;
+  while(true){
+    const m=findMatches(); if(!m.size) break;
+    chain++;
+    beep(480+chain*90,.12,'triangle',.12);
+    const pts=m.size*10*chain; mScore+=pts; $('#mScore').textContent=mScore;
+    $('#mMsg').innerHTML=(chain>1?`<span class="pop" style="display:inline-block;color:var(--warn)">${chain}連鎖！ +${pts}</span>`:`+${pts}`);
+    [...m].forEach(k=>{ const [a,b]=k.split(',').map(Number); const el=board.children[a*N+b]; el.classList.add('gone'); });
+    const cells=[...m].map(k=>k.split(',').map(Number)); await sleep(280);
+    for(const [a,b] of cells){ const el=board.children[a*N+b]; if(el) burst(...at(el)); grid[a][b]=-1; }
+    flash();
+    for(let c=0;c<N;c++){
+      let w=N-1;
+      for(let r=N-1;r>=0;r--) if(grid[r][c]>=0){ grid[w][c]=grid[r][c]; w--; }
+      for(let r=w;r>=0;r--) grid[r][c]=rnd();
+    }
+    render(true); await sleep(300);
+  }
+  if (!hasMoves()){
+    $('#mMsg').textContent='手詰まり！リセットします';
+    await sleep(900); mInit(); return;
+  }
+  busy=false;
+  if (chain===0) $('#mMsg').textContent='';
+}
+function hasMoves(){
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    for(const [dr,dc] of [[0,1],[1,0]]){
+      const rr=r+dr, cc=c+dc; if(rr>=N||cc>=N) continue;
+      [grid[r][c],grid[rr][cc]]=[grid[rr][cc],grid[r][c]];
+      const ok=findMatches().size>0;
+      [grid[r][c],grid[rr][cc]]=[grid[rr][cc],grid[r][c]];
+      if(ok) return true;
+    }
+  }
+  return false;
+}
+$('#mReset').onclick=mInit;
+
+// ---------- ④ 10秒タイピング ----------
+const WORDS=['ねこ','りんご','ひこうき','てつだう','きせつ','ゆうがた','ぼうけん','ほしぞら','ことば','うみべ','たいよう','れんしゅう','ぎゅうにゅう','でんわ','しんぶん','かわいい','おんがく','としょかん','ちきゅう','すてき','はなび','ラーメン','プログラム','キーボード','スマホ','ドラゴン','ロボット','チャレンジ','ゲーム','いちご','みずうみ','さくらんぼ','こころ','ひかり','おはよう','ありがとう','たのしい','きらきら','かいだん'];
+let tRun=false, tLeft=10, tCount=0, tTimer=null, tCur='', tStart=0;
+const tIn=$('#tIn');
+function tNext(){
+  tCur = WORDS[Math.floor(Math.random()*WORDS.length)];
+  $('#tWord').innerHTML = [...tCur].map(ch=>`<span>${ch}</span>`).join('');
+  $('#tWord').classList.remove('pop'); void $('#tWord').offsetWidth; $('#tWord').classList.add('pop');
+  tIn.value='';
+}
+function tStartGame(){
+  tRun=true; tCount=0; tLeft=10; $('#tCount').textContent=0; $('#tMsg').textContent='';
+  tIn.disabled=false; tIn.value=''; tIn.focus(); tNext(); $('#tBtn').textContent='リスタート';
+  const t0=performance.now();
+  tTimer=setInterval(()=>{
+    tLeft=Math.max(0,10-(performance.now()-t0)/1000);
+    $('#tBar').style.width=(tLeft*10)+'%';
+    if(tLeft<=0) tEnd();
+  },50);
+}
+function tEnd(){
+  tRun=false; clearInterval(tTimer); tIn.disabled=true; $('#tBar').style.width='0%';
+  $('#tWord').textContent='TIME UP!'; $('#tWord').classList.add('pop');
+  const lv = tCount>=15?'🏆 達人！':tCount>=8?'⭐ すごい！':tCount>=4?'👍 いい感じ':'💪 もう一回！';
+  $('#tMsg').innerHTML=`<span class="pop" style="display:inline-block">${tCount}語 ${lv}</span>`;
+  burst(...at($('#tWord')));
+  $('#tBtn').textContent='もう一度';
+}
+function typeStop(){ if(tRun){ tRun=false; clearInterval(tTimer); tIn.disabled=true; } }
+$('#tBtn').onclick=tStartGame;
+tIn.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!tRun) return;
+  const v=tIn.value.trim();
+  if(v===tCur){
+    tCount++; $('#tCount').textContent=tCount; beep(660,.08,'triangle',.12);
+    $('#tWord').classList.remove('pop'); void $('#tWord').offsetWidth; $('#tWord').classList.add('pop');
+    tNext();
+  } else {
+    beep(170,.15,'square',.08);
+    tIn.classList.remove('shake'); void tIn.offsetWidth; tIn.classList.add('shake');
+    [...$('#tWord').children].forEach((s,i)=>{ s.className=(tCur[i]===v[i])?'ok':'ng'; });
+    setTimeout(()=>[...$('#tWord').children].forEach(s=>s.className=''),350);
+  }
+});
+tIn.addEventListener('input',()=>{
+  if(!tRun) return;
+  const v=tIn.value.trim();
+  [...$('#tWord').children].forEach((s,i)=>{ s.className = v[i]===undefined?'':(v[i]===tCur[i]?'ok':'ng'); });
+});
+
+// ---------- ⑤ まちがい探し ----------
+let sN=3, sTarget=0, sLeftCount=0, sCount=0;
+const spots=$('#spots'), sMsg=$('#sMsg');
+function sNew(){
+  spots.innerHTML=''; spots.style.gridTemplateColumns=`repeat(${sN},1fr)`;
+  const h=Math.floor(Math.random()*360), s=55+Math.random()*25, l=45+Math.random()*15;
+  const diff = Math.max(8, 26 - sN*2); // 正解マスの色差（小さいほど難しい）
+  sTarget = Math.floor(Math.random()*sN*sN);
+  for(let i=0;i<sN*sN;i++){
+    const d=document.createElement('div'); d.className='c';
+    const hh = i===sTarget ? h+diff : h;
+    d.style.background=`hsl(${hh} ${s}% ${l}%)`;
+    d.onclick=()=>sTap(i,d);
+    spots.appendChild(d);
+  }
+  sLeftCount=1; $('#sLeft').textContent=1; sMsg.textContent='違うマスをタップ！';
+}
+function sTap(i,el){
+  if(i===sTarget){
+    el.classList.add('hit'); beep(760,.15,'triangle',.12); burst(...at(el),['#42e8c4','#fff','#ffc857']);
+    sMsg.textContent='正解！🎉'; sMsg.className='msg pop';
+    sCount++; sLeftCount=0; $('#sLeft').textContent=0;
+    setTimeout(()=>{ if(sN<8 && sCount%2===0) sN+=0; sMsg.className='msg';
+      sNew(); }, 1000);
+  } else {
+    el.classList.remove('miss'); void el.offsetWidth; el.classList.add('miss'); beep(200,.12,'square',.07);
+    sMsg.textContent='ちがうよ';
+  }
+}
+function sSetLevel(n){
+  sN=n; document.querySelectorAll('#levels .chip').forEach(c=>c.classList.toggle('on', +c.dataset.n===n)); sNew();
+}
+document.querySelectorAll('#levels .chip').forEach(c=>c.onclick=()=>sSetLevel(+c.dataset.n));
+$('#sBtn').onclick=sNew;
+
+// ---------- 初期化 ----------
+mInit(); sNew();
+</script>
+</body>
+</html>
