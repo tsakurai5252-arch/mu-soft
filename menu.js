@@ -2294,6 +2294,10 @@ ${isPotal
   ? `<span class="dark-mode-disabled-text">&nbsp;利用できません</span>`
   : ''
 }
+${isPhoto
+  ? `<span class="dark-mode-disabled-text">&nbsp;利用できません</span>`
+  : ''
+}
 
     <label class="switch">
       <input type="checkbox" id="darkModeCheckbox">
@@ -2415,7 +2419,6 @@ ellipsisItemsHTML = `
         <a href="#01" class="toc-item">トップ</a>
         <a href="#02" class="toc-item">お知らせ</a>
         <a href="#03" class="toc-item">写真をアップロード</a>
-        <a href="#04" class="toc-item"></a>
       `;
       ellipsisItemsHTML = `
         ${deviceSwitchHTML}
@@ -3065,6 +3068,12 @@ if (isTopPage) {
   }
 
 } else if (isPotal) {
+  if (darkModeCheckbox) {
+    darkModeCheckbox.disabled = true;
+    darkModeCheckbox.checked = false;
+  }
+
+} else if (isPhoto) {
   if (darkModeCheckbox) {
     darkModeCheckbox.disabled = true;
     darkModeCheckbox.checked = false;
