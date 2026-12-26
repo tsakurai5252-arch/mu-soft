@@ -10,8 +10,9 @@
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
     #photo-app header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);padding:13px max(16px,calc((100% - 1120px)/2));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
     .brand{font-size:19px;font-weight:800;letter-spacing:.03em;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent);display:inline-block}
-    .header-actions{display:flex;align-items:center;gap:10px}.account-trigger{width:40px;height:40px;padding:0;border-radius:11px;background:#edf1f6;color:#34445c;font-size:23px;line-height:1}.account-trigger:hover{background:#e0e7f0;box-shadow:none}
-    .account-wrap{position:relative}.account-menu{position:absolute;right:0;top:48px;width:230px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 12px 35px rgba(20,35,60,.18);z-index:25;display:none}.account-menu.open{display:block}.account-menu button{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu button:hover{background:#f0f4fa}.account-menu button.danger{color:#b52d37}.account-meta{padding:9px 11px 11px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:5px}
+    .header-actions{display:flex;align-items:center;gap:10px}.account-trigger{width:40px;height:40px;padding:0;border-radius:50%;background:#edf1f6;color:#34445c;font-size:23px;line-height:1}.account-trigger:hover{background:#e0e7f0;box-shadow:none}
+    .account-wrap{position:relative;display:flex;flex-direction:column;align-items:center}.account-trigger{display:flex;align-items:center;justify-content:center;overflow:hidden}.account-trigger img{width:100%;height:100%;object-fit:cover;border-radius:50%}.account-caption{font-size:10px;color:var(--muted);white-space:nowrap;margin-top:2px}.profile-action{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu{position:absolute;right:0;top:48px;width:230px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 12px 35px rgba(20,35,60,.18);z-index:25;display:none}.account-menu.open{display:block}.account-menu button{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu button:hover{background:#f0f4fa}.account-menu button.danger{color:#b52d37}.account-meta{padding:10px 7px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:5px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.account-meta-name{width:100%;min-width:0;overflow-wrap:anywhere}.profile-settings-row{display:flex;align-items:center;gap:8px;min-height:38px}.profile-settings-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;overflow:hidden;background:#edf1f6;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#526176;font-size:17px}.profile-settings-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.profile-edit-mini{flex:0 0 auto;width:24px;height:24px;padding:0;border-radius:6px;font-size:13px;line-height:1;background:#edf1f6;color:#34445c}.profile-edit-mini:hover{background:#e0e7f0;box-shadow:none;transform:none}
+    .crop-overlay{position:fixed;inset:0;z-index:150;background:rgba(8,15,27,.82);display:none;align-items:center;justify-content:center;padding:16px}.crop-overlay.open{display:flex}.crop-panel{width:min(440px,100%);background:#fff;color:var(--text);border-radius:16px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.35)}.crop-panel h3{margin:0 0 7px;font-size:17px}.crop-help{font-size:12px;color:var(--muted);margin:0 0 13px}.crop-stage{width:min(300px,75vw);height:min(300px,75vw);margin:0 auto 14px;border-radius:50%;overflow:hidden;background:#e8edf4;touch-action:none;cursor:grab;border:2px solid #d7dfeb}.crop-stage:active{cursor:grabbing}.crop-stage canvas{width:100%;height:100%;display:block}.crop-zoom{display:flex;align-items:center;gap:10px;font-size:12px}.crop-zoom input{flex:1;min-width:0}.crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
     .auth-screen,.startup-screen{position:fixed;inset:0;z-index:100;background:linear-gradient(145deg,#172b49,#315f9b);display:flex;align-items:center;justify-content:center;padding:20px;color:#fff}.startup-screen{z-index:120;flex-direction:column;gap:15px;transition:opacity .2s,visibility .2s}.startup-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}.startup-mark{font-size:27px;font-weight:850;letter-spacing:.04em}.startup-spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:network-spin .8s linear infinite}.auth-card{width:min(420px,100%);background:#fff;color:var(--text);border-radius:18px;padding:25px;box-shadow:0 18px 55px rgba(0,0,0,.25)}.auth-card h1{font-size:21px;margin:0 0 7px}.auth-card p{color:var(--muted);font-size:13px;margin:0 0 18px}.auth-card input{width:100%;margin:6px 0 10px}.auth-card .auth-actions{display:flex;gap:8px;flex-wrap:wrap}.auth-card .auth-actions button{flex:1}.auth-error{min-height:20px;color:#b52d37;font-size:12px;margin-top:10px}
     .tile-tools{position:absolute;right:7px;top:7px;display:flex;gap:5px;z-index:2}.tile-tools button{padding:6px 8px;font-size:11px;border-radius:7px;background:rgba(20,30,45,.82);color:#fff;box-shadow:none;transform:none}.tile-tools button:hover{background:#172b49}.editor{position:fixed;inset:0;z-index:80;background:rgba(8,15,27,.92);display:none;align-items:center;justify-content:center;padding:14px}.editor.open{display:flex}.editor-panel{width:min(1000px,100%);max-height:100%;overflow:auto;background:#fff;color:var(--text);border-radius:15px;padding:15px}.editor-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}.editor-toolbar input[type=color]{width:38px;height:36px;padding:2px}.editor-canvas-wrap{background:#e9edf3;display:flex;justify-content:center;align-items:center;max-height:65vh;overflow:auto;border-radius:10px}.editor-canvas-wrap canvas{max-width:100%;height:auto;touch-action: none}.editor-toolbar input[type=text]{min-width:140px;flex:1}
     .tile-tools{opacity:0;transition:opacity .15s}.tile:hover .tile-tools,.tile:focus-within .tile-tools{opacity:1}@media(hover:none){.tile-tools{opacity:1}}
@@ -66,6 +67,15 @@
   <div id="photo-service"></div>
 <!-- 共通メニュー：中央寄せ・all:revert の親要素で幅が縮まないよう独立配置 -->
 <div id="common-menu-area"></div>
+<div class="crop-overlay" id="profileCropOverlay" role="dialog" aria-modal="true" aria-label="プロフィール画像の切り抜き">
+  <div class="crop-panel">
+    <h3>プロフィール画像を調整</h3>
+    <p class="crop-help">画像をドラッグして位置を調整し、スライダーで拡大・縮小してください。円の内側がプロフィール画像になります。</p>
+    <div class="crop-stage" id="profileCropStage"><canvas id="profileCropCanvas" width="360" height="360"></canvas></div>
+    <label class="crop-zoom">拡大・縮小 <input id="profileCropZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+    <div class="crop-actions"><button class="secondary" id="profileCropCancel" type="button">キャンセル</button><button id="profileCropSave" type="button">この範囲で設定</button></div>
+  </div>
+</div>
 <div id="photo-app">
 <section id="01">
   <header>
@@ -74,9 +84,9 @@
       <div class="storage-badge" id="storageInfo">使用容量: 集計中...</div>
       <div class="storage-badge" id="gasVersion">バージョン: 確認中...</div>
       <div class="account-wrap">
-        <button class="account-trigger" id="accountTrigger" type="button" aria-label="アカウントメニュー" aria-expanded="false">⋮</button>
+        <button class="account-trigger" id="accountTrigger" type="button" aria-label="アカウントメニュー" aria-expanded="false">⋮</button><div class="account-caption">アカウントメニュー</div>
         <div class="account-menu" id="accountMenu">
-          <div class="account-meta" id="accountMeta">未ログイン</div>
+          <div class="account-meta"><span class="account-meta-name" id="accountMeta">未ログイン</span><div class="profile-settings-row"><div class="profile-settings-avatar" id="profileSettingsAvatar" aria-label="プロフィール画像">⋮</div><button class="profile-edit-mini" id="profileImageButton" type="button" title="プロフィール画像を設定" aria-label="プロフィール画像を設定">✎</button></div></div><button class="profile-action" id="profileImageRemove" type="button">プロフィール画像を削除</button><input id="profileImageInput" type="file" accept="image/*" style="display:none">
           <button id="switchAccount" type="button">アカウントを切り替え</button>
           <button id="logoutButton" type="button">ログアウト</button>
           <button id="deleteAccountButton" class="danger" type="button">アカウントを削除</button>
@@ -102,7 +112,7 @@
           <button id="postNotice" type="button">お知らせを公開</button>
         </section>
         <section class="admin-subcard">
-          <h3>ユーザー管理</h3>
+          <h3>ユーザー管理</h3><button id="loadArchivedPhotos" class="secondary" type="button">削除済みアカウントの写真を表示</button><div id="archivedPhotos"></div>
           <div id="adminUsers"><p>ユーザー情報を読み込み中...</p></div>
         </section>
         <section class="admin-subcard admin-raw">
@@ -120,7 +130,7 @@
       </div>
       <div class="row" style="margin-top: 10px;">
         <input id="camera" type="file" accept="image/*" capture="environment" style="display:none">
-        <input id="imageFiles" type="file" accept="image/*" multiple>
+        <input id="imageFiles" type="file" accept="image/*" multiple><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="compressImages" type="checkbox">画像を圧縮してからアップロードする</label>
         <button id="takePhoto" type="button" class="secondary">カメラで撮影</button>
         <button id="send" type="button">まとめて保存（0枚）</button>
         <button id="clearQueue" type="button" class="secondary">選択クリア</button>
@@ -165,8 +175,10 @@
 </center>
 </div><!-- /#photo-app -->
   <script>
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzoTvKAaRkbYWYbwVyKn9UfpsxrUa-t5Xn7WmSQU-MLDm0VoAO8-zINhOnjW35yUmt-vA/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbygw6OW5tnJTzvfYYqUzxQkysoMhNWTFkhviaMjQuxvTlheBTTadPcYBjKEYCw6kf7nSw/exec';
     const TOKEN_KEY = 'shared_photo_session_v2';
+    const COMPRESS_KEY = 'shared_photo_compress_enabled_v1';
+    const PROFILE_KEY = 'shared_photo_profile_image_v1';
     // セッショントークンはlocalStorageに永続保存。タブやブラウザを閉じても保持し、
     // アカウント切替・ログアウト・アカウント削除・管理者による停止時のみ破棄される。
     function savePersistentSession(token) { localStorage.setItem(TOKEN_KEY, token); }
@@ -209,6 +221,15 @@
     function updateAccountMenu() {
       const admin = session && session.role === 'admin';
       document.getElementById('accountMeta').textContent = session ? (session.username + (admin ? ' ・ Admin' : ' ・ ユーザー')) : '未ログイン';
+      const trigger = document.getElementById('accountTrigger');
+      const profile = session && session.profileImage;
+      trigger.innerHTML = profile ? '<img alt="プロフィール画像">' : '⋮';
+      if (profile) trigger.querySelector('img').src = profile;
+      const settingsAvatar = document.getElementById('profileSettingsAvatar');
+      settingsAvatar.innerHTML = profile ? '<img alt="プロフィール画像">' : '⋮';
+      if (profile) settingsAvatar.querySelector('img').src = profile;
+      document.getElementById('profileImageButton').disabled = !session;
+      document.getElementById('profileImageRemove').disabled = !session || !profile;
       document.getElementById('deleteAccountButton').disabled = !session || admin;
       document.getElementById('deleteAccountButton').style.opacity = (!session || admin) ? '.4' : '1';
       document.getElementById('deleteAccountButton').title = admin ? 'Adminアカウントは削除できません' : '';
@@ -227,7 +248,7 @@
         const result = await apiPost({ action, username, password });
         if (!result.ok) throw new Error(result.error || '認証に失敗しました');
         savePersistentSession(result.token);
-        session = { username: result.username, role: result.role };
+        session = { username: result.username, role: result.role, profileImage: result.profileImage || '' };
         setAuthVisible(false); updateAccountMenu();
         document.getElementById('accountMenu').classList.remove('open');
         await loadGallery(); clearNetworkStatus(250);
@@ -245,6 +266,93 @@
     const queueEl = document.getElementById('queue');
     const sendBtn = document.getElementById('send');
     const statusEl = document.getElementById('status');
+    const compressCheckbox = document.getElementById('compressImages');
+    compressCheckbox.checked = localStorage.getItem(COMPRESS_KEY) === 'true';
+    compressCheckbox.addEventListener('change', () => localStorage.setItem(COMPRESS_KEY, String(compressCheckbox.checked)));
+    const cropOverlay = document.getElementById('profileCropOverlay');
+    const cropCanvas = document.getElementById('profileCropCanvas');
+    const cropCtx = cropCanvas.getContext('2d');
+    const cropStage = document.getElementById('profileCropStage');
+    const cropZoom = document.getElementById('profileCropZoom');
+    let cropImage = null, cropScale = 1, cropX = 0, cropY = 0, cropBase = 1, cropDragging = false, cropLastX = 0, cropLastY = 0;
+    function drawProfileCrop() {
+      if (!cropImage) return;
+      const size = cropCanvas.width;
+      cropCtx.clearRect(0, 0, size, size);
+      cropCtx.fillStyle = '#e8edf4'; cropCtx.fillRect(0, 0, size, size);
+      const w = cropImage.naturalWidth, h = cropImage.naturalHeight;
+      const scale = cropBase * cropScale;
+      const dw = w * scale, dh = h * scale;
+      const minX = size - dw, minY = size - dh;
+      cropX = Math.min(0, Math.max(minX, cropX));
+      cropY = Math.min(0, Math.max(minY, cropY));
+      cropCtx.drawImage(cropImage, cropX, cropY, dw, dh);
+    }
+    document.getElementById('profileImageButton').addEventListener('click', () => {
+      if (!session) return;
+      document.getElementById('profileImageInput').click();
+    });
+    document.getElementById('profileImageInput').addEventListener('change', function() {
+      const file = this.files && this.files[0]; if (!file || !session) return;
+      if (!/^image\//i.test(file.type)) { setNetworkStatus('画像ファイルを選択してください', 'error'); clearNetworkStatus(3000); this.value=''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          cropImage = img; cropBase = Math.max(360 / img.naturalWidth, 360 / img.naturalHeight);
+          cropScale = 1; cropZoom.value = '1';
+          const dw = img.naturalWidth * cropBase, dh = img.naturalHeight * cropBase;
+          cropX = (360 - dw) / 2; cropY = (360 - dh) / 2;
+          drawProfileCrop(); cropOverlay.classList.add('open');
+        };
+        img.onerror = () => { setNetworkStatus('画像を読み込めませんでした', 'error'); clearNetworkStatus(3000); };
+        img.src = reader.result;
+      };
+      reader.onerror = () => { setNetworkStatus('画像ファイルを読み込めませんでした', 'error'); clearNetworkStatus(3000); };
+      reader.readAsDataURL(file); this.value = '';
+    });
+    cropZoom.addEventListener('input', () => {
+      if (!cropImage) return;
+      const oldScale = cropBase * cropScale;
+      const centerX = (180 - cropX) / oldScale, centerY = (180 - cropY) / oldScale;
+      cropScale = Number(cropZoom.value);
+      const nextScale = cropBase * cropScale;
+      cropX = 180 - centerX * nextScale; cropY = 180 - centerY * nextScale;
+      drawProfileCrop();
+    });
+    cropStage.addEventListener('pointerdown', event => {
+      if (!cropImage) return; cropDragging = true; cropLastX = event.clientX; cropLastY = event.clientY;
+      if (cropStage.setPointerCapture) cropStage.setPointerCapture(event.pointerId);
+    });
+    cropStage.addEventListener('pointermove', event => {
+      if (!cropDragging) return;
+      const rect = cropStage.getBoundingClientRect();
+      cropX += (event.clientX - cropLastX) * (cropCanvas.width / rect.width);
+      cropY += (event.clientY - cropLastY) * (cropCanvas.height / rect.height);
+      cropLastX = event.clientX; cropLastY = event.clientY; drawProfileCrop();
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type => cropStage.addEventListener(type, () => { cropDragging = false; }));
+    function closeProfileCrop() { cropOverlay.classList.remove('open'); cropImage = null; }
+    document.getElementById('profileCropCancel').addEventListener('click', closeProfileCrop);
+    cropOverlay.addEventListener('click', event => { if (event.target === cropOverlay) closeProfileCrop(); });
+    document.getElementById('profileCropSave').addEventListener('click', async () => {
+      if (!cropImage || !session) return;
+      try {
+        setNetworkStatus('プロフィール画像を保存中...');
+        const dataUrl = cropCanvas.toDataURL('image/jpeg', .88);
+        const result = await apiPost({action:'set_profile_image', token:localStorage.getItem(TOKEN_KEY), imageBase64:dataUrl});
+        if (!result.ok) throw new Error(result.error || '保存に失敗しました');
+        session.profileImage = dataUrl; updateAccountMenu(); closeProfileCrop(); clearNetworkStatus(250);
+      } catch(err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
+    });
+    document.getElementById('profileImageRemove').addEventListener('click', async () => {
+      if (!session) return;
+      try {
+        const result = await apiPost({action:'set_profile_image', token:localStorage.getItem(TOKEN_KEY), imageBase64:''});
+        if (!result.ok) throw new Error(result.error || '削除に失敗しました');
+        session.profileImage = ''; updateAccountMenu();
+      } catch(err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
+    });
     const galleryEl = document.getElementById('gallery');
     const tabsEl = document.getElementById('photographerTabs');
     const storageInfoEl = document.getElementById('storageInfo');
@@ -296,26 +404,30 @@
       sendBtn.textContent = `まとめて保存（${queuedImages.length}枚）`;
     }
 
-    function resizeToBase64(file) {
-      return new Promise((resolve) => {
+    function fileToBase64(file, compress) {
+      if (!compress) return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = ev => resolve(ev.target.result);
+        reader.onerror = () => reject(new Error('画像を読み込めませんでした'));
+        reader.readAsDataURL(file);
+      });
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('画像を読み込めませんでした'));
+        reader.onload = ev => {
           const img = new Image();
+          img.onerror = () => reject(new Error('画像を展開できませんでした'));
           img.onload = () => {
             const maxSide = 1280;
-            let { width, height } = img;
-            if (width > height && width > maxSide) {
-              height = Math.round((height * maxSide) / width);
-              width = maxSide;
-            } else if (height >= width && height > maxSide) {
-              width = Math.round((width * maxSide) / height);
-              height = maxSide;
+            let width = img.width, height = img.height;
+            if (Math.max(width, height) > maxSide) {
+              const scale = maxSide / Math.max(width, height);
+              width = Math.round(width * scale); height = Math.round(height * scale);
             }
             const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
+            canvas.width = width; canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.8));
+            resolve(canvas.toDataURL('image/jpeg', .78));
           };
           img.src = ev.target.result;
         };
@@ -327,7 +439,7 @@
       const files = Array.from(input.files || []);
       for (const file of files) {
         if (!file.type || file.type.indexOf('image/') !== 0) continue;
-        const base64 = await resizeToBase64(file);
+        const base64 = await fileToBase64(file, document.getElementById('compressImages').checked);
         queuedImages.push(base64);
         persistQueuedImages();
       }
@@ -549,7 +661,7 @@
         const del = document.createElement('button'); del.type = 'button'; del.className = 'danger';
         del.textContent = '削除';
         del.addEventListener('click', async () => {
-          if (!confirm(user.username + ' のアカウントを完全に削除しますか？')) return;
+          if (!confirm(user.username + ' のアカウントを削除しますか？（写真は管理者用アーカイブに移動します）')) return;
           try {
             setNetworkStatus('アカウントを削除中...');
             const result = await apiPost({ action: 'delete_user', token: localStorage.getItem(TOKEN_KEY), username: user.username });
@@ -560,6 +672,21 @@
         actions.append(toggle, del); row.append(info, actions); root.appendChild(row);
       });
     }
+    document.getElementById('loadArchivedPhotos').addEventListener('click', async () => {
+      const root = document.getElementById('archivedPhotos'); root.textContent = '読み込み中...';
+      try {
+        const result = await apiPost({action:'get_archived_photos', token:localStorage.getItem(TOKEN_KEY)});
+        if (!result.ok) throw new Error(result.error || '取得に失敗しました');
+        root.innerHTML = '';
+        (result.photos || []).forEach(photo => {
+          const wrap = document.createElement('div'); wrap.style.cssText='padding:8px 0;border-bottom:1px solid #ddd;font-size:12px';
+          const img = document.createElement('img'); img.src=photo.base64Data; img.style.cssText='width:90px;height:70px;object-fit:cover;display:block';
+          const label=document.createElement('div'); label.textContent=photo.photographer+' ・ '+photo.createdAt;
+          wrap.append(img,label); root.appendChild(wrap);
+        });
+        if (!result.photos || !result.photos.length) root.textContent='アーカイブされた写真はありません。';
+      } catch(err) { root.textContent=err.message; }
+    });
     document.getElementById('postNotice').addEventListener('click', async () => {
       const title = document.getElementById('noticeTitle').value.trim();
       const body = document.getElementById('noticeBody').value.trim();
@@ -594,7 +721,7 @@
           document.getElementById('adminPanel').style.display = 'none'; renderNotices([]);
           hideStartup(); clearNetworkStatus(250); return;
         }
-        session = { username: data.username, role: data.role };
+        session = { username: data.username, role: data.role, profileImage: data.profileImage || '' };
         setAuthVisible(false); updateAccountMenu();
         renderNotices(data.notices || []);
         const isAdmin = session.role === 'admin';
