@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoteStudio X</title>
+  <!-- 共通メニューファイルを読み込み -->
+  <script src="../menu.js"></script>
+<style>
+:root{--bg:#f1f5f9;--panel:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--accent:#4f46e5;--accent2:#059669;--danger:#dc2626;--shadow:0 8px 24px rgba(15,23,42,.12)}
+:root.dark{--bg:#0b1120;--panel:#111827;--line:#1f2937;--text:#e5e7eb;--muted:#94a3b8;--accent:#818cf8;--accent2:#34d399;--shadow:0 8px 24px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);font-size:14px;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s,transform .1s}
+.btn:hover{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.btn:active{transform:scale(.97)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.on{background:var(--accent);color:#fff;border-color:transparent}
+.btn.danger:hover{color:var(--danger)}
+input[type=text],input[type=search],select,textarea{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 8px;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+
+/* ---- layout ---- */
+#app{display:grid;grid-template-columns:290px 1fr;height:100vh}
+aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;align-items:center;gap:10px;padding:14px}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:grid;place-items:center;font-weight:800}
+.brand b{display:block}.brand small{color:var(--muted);font-size:11px}
+.brand .btn{margin-left:auto}
+.newrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 10px}
+.newrow .btn{justify-content:center;font-size:12px}
+.side-tools{padding:0 14px 10px;display:grid;gap:6px}
+.list{flex:1;overflow-y:auto;padding:4px 10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--panel);animation:fadeUp .3s both;transition:border-color .15s,transform .15s}
+.card:hover{transform:translateY(-1px);border-color:var(--accent)}
+.card.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.card .t{font-weight:600;display:flex;gap:6px;align-items:center}
+.card .p{color:var(--muted);font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{display:flex;gap:6px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.badge{font-size:10px;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.badge.excel{background:color-mix(in srgb,var(--accent2) 18%,transparent);color:var(--accent2)}
+.badge.text{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+.sidefoot{border-top:1px solid var(--line);padding:10px 14px;display:grid;gap:8px}
+.usage{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.usage div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s}
+.usage-text{font-size:11px;color:var(--muted)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.empty{margin:auto;color:var(--muted);text-align:center;padding:20px}
+.editor{display:flex;flex-direction:column;flex:1;min-height:0}
+.topbar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.topbar #title{flex:1 1 200px;font-size:16px;font-weight:600}
+.topbar #tags{flex:0 1 180px}
+.status{font-size:11px;color:var(--muted);min-width:64px}
+.tabs{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--panel))}
+.tab{border:none;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
+.tab.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.toolbar{display:flex;gap:4px;padding:6px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel);align-items:center}
+.toolbar .btn{padding:4px 7px;min-width:30px;justify-content:center}
+.toolbar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.body{flex:1;overflow:auto;padding:18px;min-height:0;position:relative}
+.word{max-width:860px;margin:0 auto;min-height:100%;background:var(--panel);padding:40px 52px;border:1px solid var(--line);border-radius:12px;outline:none;line-height:1.85;font-size:15px}
+.word:empty::before,.word:has(> p:only-child:empty)::before{content:attr(data-ph);color:var(--muted);pointer-events:none;position:absolute}
+.word h1{font-size:1.9em;margin:.7em 0 .3em}.word h2{font-size:1.5em;margin:.7em 0 .3em}.word h3{font-size:1.2em;margin:.6em 0 .3em}
+.word blockquote{border-left:4px solid var(--accent);margin:.8em 0;padding-left:14px;color:var(--muted)}
+.word ul{list-style:disc;padding-left:1.6em}.word ol{list-style:decimal;padding-left:1.6em}
+.word a{color:var(--accent)}
+.nx-fig{position:relative;display:block;margin:14px 0;width:50%;max-width:100%;margin-left:auto;margin-right:auto;transition:width .15s}
+.nx-fig[data-w="25"]{width:25%}.nx-fig[data-w="50"]{width:50%}.nx-fig[data-w="75"]{width:75%}.nx-fig[data-w="100"]{width:100%}
+.nx-fig[data-align="left"]{margin-left:0;margin-right:auto}
+.nx-fig[data-align="right"]{margin-left:auto;margin-right:0}
+.nx-fig img{display:block;width:100%;height:auto;border-radius:8px;cursor:zoom-in;animation:fadeIn .35s both}
+.nx-fig figcaption{font-size:12px;color:var(--muted);text-align:center;min-height:1.2em;outline:none;margin-top:4px}
+.nx-fig figcaption:empty::before{content:'キャプション';opacity:.45}
+.nx-fig.sel img{outline:2px solid var(--accent);outline-offset:3px}
+.nx-handle{position:absolute;right:-7px;bottom:-7px;width:16px;height:16px;border-radius:4px;background:var(--accent);border:2px solid #fff;cursor:nwse-resize}
+.plain{width:100%;min-height:100%;max-width:860px;display:block;margin:0 auto;padding:30px;line-height:1.8;resize:none;border-radius:12px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+.sheet{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-height:100%}
+.sheet table{border-collapse:separate;border-spacing:0}
+.sheet td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:120px;height:28px;padding:3px 6px;vertical-align:top;outline:none}
+.sheet td.sel{box-shadow:inset 0 0 0 2px var(--accent2)}
+.sheet td .b{font-weight:700}
+.sheet th{position:sticky;background:var(--panel);color:var(--muted);font-weight:500;font-size:12px;padding:3px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);z-index:1}
+.sheet thead th{top:0}.sheet tbody th{left:0;min-width:44px;text-align:center}
+.sheet img.thumb{display:block;max-height:90px;max-width:220px;border-radius:4px;margin-bottom:2px}
+.footer{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:var(--panel)}
+.imgbar{position:fixed;z-index:60;display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:var(--shadow);animation:fadeUp .15s both}
+.imgbar .btn{padding:3px 7px;font-size:12px}
+.lightbox{position:fixed;inset:0;background:rgba(2,6,23,.85);display:grid;place-items:center;z-index:90;cursor:zoom-out;animation:fadeIn .2s both;padding:20px}
+.lightbox img{max-width:95vw;max-height:92vh;border-radius:10px}
+.drop{position:absolute;inset:8px;border:2px dashed var(--accent);border-radius:14px;background:color-mix(in srgb,var(--accent) 8%,transparent);display:grid;place-items:center;font-weight:700;color:var(--accent);z-index:20;pointer-events:none}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:100;align-items:center}
+.toast{background:#0f172a;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);animation:fadeUp .25s both}
+.toast.err{background:var(--danger)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.back{display:none}
+@media (max-width:760px){
+  #app{grid-template-columns:1fr}
+  body.editing aside{display:none}
+  body:not(.editing) #main{display:none}
+  .back{display:inline-flex}
+  .word{padding:24px 18px}
+  .newrow .btn{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  aside,.topbar,.tabs,.toolbar,.footer,#imgbar,#toasts,.nx-handle{display:none!important}
+  #app{display:block;height:auto}body,.body{overflow:visible;height:auto;background:#fff;color:#000}
+  .word{border:none;box-shadow:none;padding:0;max-width:none}
+}
+</style>
+</head>
+<body>
+<section id="overview" data-toc="トップ">
+  <!-- メニュー表示エリア -->
+  <div id="common-menu-area"></div>
+<div id="app">
+  <aside>
+    <div class="brand">
+      <div class="logo">N</div>
+      <div><b>NoteStudio X</b><small>IndexedDB ・ 軽量版</small></div>
+      <button class="btn sm" id="themeBtn" title="テーマ切替">🌙</button>
+    </div>
+    <div class="newrow">
+      <button class="btn" data-new="word">Word風</button>
+      <button class="btn" data-new="excel">Excel風</button>
+      <button class="btn" data-new="text">テキスト</button>
+    </div>
+    <div class="side-tools">
+      <input type="search" id="q" placeholder="検索（タイトル・本文・タグ）">
+      <div class="row">
+        <select id="fMode" style="flex:1"><option value="all">全モード</option><option value="word">Word風</option><option value="excel">Excel風</option><option value="text">テキスト</option></select>
+        <select id="sort" style="flex:1"><option value="updated">更新順</option><option value="title">タイトル順</option></select>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="sidefoot">
+      <div class="usage"><div id="usageBar"></div></div>
+      <div class="usage-text" id="usageText">容量を計算中…</div>
+      <div class="row">
+        <button class="btn sm" id="expAll">全件 .nsnote</button>
+        <button class="btn sm" id="impBtn">読込（.nsnote/.snote）</button>
+        <input type="file" id="impFile" accept=".nsnote,.snote,.json" hidden>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div class="empty" id="empty">
+      <h2 style="margin:0 0 8px">NoteStudio X</h2>
+      <p>左の「Word風 / Excel風 / テキスト」から新規作成するか、メモを選んでください。<br>画像・GIFは貼り付け・ドラッグ＆ドロップで挿入できます。</p>
+    </div>
+
+    <div class="editor hidden" id="editor">
+      <div class="topbar">
+        <button class="btn sm back" id="back">←一覧</button>
+        <input type="text" id="title" placeholder="タイトル">
+        <input type="text" id="tags" placeholder="タグ（カンマ区切り）">
+        <button class="btn sm" id="pin" title="ピン留め">📌</button>
+        <select id="exp">
+          <option value="">書き出し…</option>
+          <option value="nsnote">.nsnote（画像同梱）</option>
+          <option value="html">単一HTML（画像埋込）</option>
+          <option value="txt">TXT</option>
+          <option value="csv">CSV（Excel風）</option>
+          <option value="print">印刷 / PDF</option>
+        </select>
+        <button class="btn sm danger" id="del">削除</button>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="tabs">
+        <button class="tab" data-mode="word">Word風</button>
+        <button class="tab" data-mode="excel">Excel風</button>
+        <button class="tab" data-mode="text">テキスト</button>
+      </div>
+
+      <div class="toolbar" id="tbWord">
+        <button class="btn" data-cmd="bold" title="太字"><b>B</b></button>
+        <button class="btn" data-cmd="italic" title="斜体"><i>I</i></button>
+        <button class="btn" data-cmd="underline" title="下線"><u>U</u></button>
+        <button class="btn" data-cmd="strikeThrough" title="取消線"><s>S</s></button>
+        <span class="sep"></span>
+        <button class="btn" data-block="h1">H1</button>
+        <button class="btn" data-block="h2">H2</button>
+        <button class="btn" data-block="h3">H3</button>
+        <button class="btn" data-block="p">本文</button>
+        <span class="sep"></span>
+        <button class="btn" data-cmd="insertUnorderedList" title="箇条書き">•</button>
+        <button class="btn" data-cmd="insertOrderedList" title="番号付き">1.</button>
+        <button class="btn" data-block="blockquote" title="引用">❝</button>
+        <label class="btn" title="文字色">色<input type="color" id="fore" value="#4f46e5" style="width:18px;height:18px;border:none;padding:0;background:none"></label>
+        <button class="btn" data-cmd="removeFormat" title="装飾クリア">✕</button>
+        <span class="sep"></span>
+        <button class="btn" id="btnImg" title="画像・GIFを挿入">🖼 画像/GIF</button>
+      </div>
+
+      <div class="toolbar hidden" id="tbExcel">
+        <button class="btn" id="xRowAdd">行+20</button>
+        <button class="btn" id="xColAdd">列+4</button>
+        <button class="btn" id="xBold" title="選択セルを太字">B</button>
+        <button class="btn" id="xImg" title="選択セルに画像">🖼 セルに画像</button>
+        <span class="status" id="xSel" style="min-width:auto;margin-left:8px"></span>
+        <span class="status" style="margin-left:auto">セル貼り付け: 画像/テキストに対応</span>
+      </div>
+
+      <div class="body" id="bodyArea">
+        <div id="word" class="word" contenteditable="true" data-ph="ここに入力…（画像は貼り付け・ドロップ可）"></div>
+        <textarea id="plain" class="plain hidden" placeholder="プレーンテキスト（軽量）"></textarea>
+        <div id="sheetWrap" class="sheet hidden"></div>
+        <div id="drop" class="drop hidden">画像・GIFをドロップして挿入</div>
+      </div>
+
+      <div class="footer"><span id="stats"></span><span id="upd"></span></div>
+    </div>
+  </main>
+</div>
+
+<div id="imgbar" class="imgbar hidden">
+  <button class="btn" data-w="25">25%</button>
+  <button class="btn" data-w="50">50%</button>
+  <button class="btn" data-w="75">75%</button>
+  <button class="btn" data-w="100">100%</button>
+  <span class="sep" style="width:1px;height:18px;background:var(--line)"></span>
+  <button class="btn" data-al="left">◧</button>
+  <button class="btn" data-al="center">▣</button>
+  <button class="btn" data-al="right">◨</button>
+  <span class="sep" style="width:1px;height:18px;background:var(--line)"></span>
+  <button class="btn" data-act="cap">キャプション</button>
+  <button class="btn" data-act="zoom">拡大</button>
+  <button class="btn danger" data-act="del">削除</button>
+</div>
+<div id="lightbox" class="lightbox hidden"><img id="lbImg" alt=""></div>
+<div id="toasts"></div>
+<input type="file" id="imgFile" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+</section>
+<hr>
+<center>
+<div id="copyright"></div>
+</senter>
+<script>
+/* ==========================================================================
+   NoteStudio X — 軽量・IndexedDB 保存・画像/GIF はアセット（Blob）として別管理
+   ========================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMG_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const MAX_IMG = 20 * 1024 * 1024;
+const COLS_MAX = 60, ROWS_MAX = 2000;
+
+let db = null;
+let notes = [];          // メタ＋本文（Blobは含まない）
+let cur = null;          // 編集中のメモ（notes の要素と同一参照）
+let saveTimer = null;
+let excelSel = null;     // {r,c}
+let pendingCell = null;  // 画像挿入先がセルのとき
+const urlCache = new Map();
+
+/* ---------- IndexedDB ---------- */
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('notestudio-x', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('notes', { keyPath: 'id' });
+      const a = d.createObjectStore('assets', { keyPath: 'id' });
+      a.createIndex('noteId', 'noteId');
+    };
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function dbWrite(store, v) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, 'readwrite');
+    t.objectStore(store).put(v);
+    t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+  });
+}
+function dbDel(store, k) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, 'readwrite');
+    t.objectStore(store).delete(k);
+    t.oncomplete = () => res(); t.onerror = () => rej(t.error);
+  });
+}
+function dbReq(store, fn) {
+  return new Promise((res, rej) => {
+    const q = fn(db.transaction(store).objectStore(store));
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+const dbAll = store => dbReq(store, s => s.getAll());
+const dbGet = (store, k) => dbReq(store, s => s.get(k));
+const assetsOf = noteId => dbReq('assets', s => s.index('noteId').getAll(noteId));
+
+/* ---------- アセット（画像/GIF） ---------- */
+async function assetURL(id) {
+  if (urlCache.has(id)) return urlCache.get(id);
+  const a = await dbGet('assets', id);
+  if (!a) return null;
+  const u = URL.createObjectURL(a.blob);
+  urlCache.set(id, u);
+  return u;
+}
+async function hydrate(root) {
+  const imgs = [...root.querySelectorAll('img[data-asset]')];
+  await Promise.all(imgs.map(async im => {
+    if (im.getAttribute('src')) return;
+    const u = await assetURL(im.dataset.asset);
+    if (u) im.src = u; else im.alt = '（画像が見つかりません）';
+  }));
+}
+function blobSize(b) { return b.size; }
+function readDims(blob) {
+  return new Promise(res => {
+    const u = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { res({ w: im.naturalWidth, h: im.naturalHeight }); URL.revokeObjectURL(u); };
+    im.onerror = () => { res({ w: 0, h: 0 }); URL.revokeObjectURL(u); };
+    im.src = u;
+  });
+}
+/** GIF 等を含め元バイトのまま保存（Canvas 再エンコードしないのでアニメ保持） */
+async function storeImageFile(file) {
+  if (!IMG_TYPES.includes(file.type)) { toast('画像形式は PNG / JPG / WebP / GIF です', 'err'); return null; }
+  if (file.size > MAX_IMG) { toast('20MB を超える画像は保存できません', 'err'); return null; }
+  const id = uid('a_');
+  const dims = await readDims(file);
+  await dbWrite('assets', { id, noteId: cur.id, blob: file, name: file.name || 'image', type: file.type, w: dims.w, h: dims.h, createdAt: Date.now() });
+  return id;
+}
+async function gcAssets(note) {
+  const ref = new Set();
+  (note.content || '').replace(/data-asset="([^"]+)"/g, (_, id) => ref.add(id));
+  (note.sheet?.cells ? Object.values(note.sheet.cells) : []).forEach(c => c.a && ref.add(c.a));
+  for (const a of await assetsOf(note.id)) {
+    if (!ref.has(a.id)) {
+      await dbDel('assets', a.id);
+      if (urlCache.has(a.id)) { URL.revokeObjectURL(urlCache.get(a.id)); urlCache.delete(a.id); }
+    }
+  }
+}
+function refIds(note) {
+  const s = new Set();
+  (note.content || '').replace(/data-asset="([^"]+)"/g, (_, id) => s.add(id));
+  if (note.sheet?.cells) Object.values(note.sheet.cells).forEach(c => c.a && s.add(c.a));
+  return [...s];
+}
+
+/* ---------- サニタイズ（許可リスト方式・外部/スクリプト排除） ---------- */
+const TAG_OK = new Set(['P','BR','B','STRONG','I','EM','U','S','H1','H2','H3','UL','OL','LI','BLOCKQUOTE','HR','A','SPAN','DIV','FIGURE','FIGCAPTION','IMG']);
+const ATTR_OK = new Set(['class','data-asset','data-w','data-align','alt','href','style']);
+const STYLE_OK = /^(color|background-color|font-weight|font-style|text-decoration|text-align|width)$/;
+function cleanStyle(s) {
+  return (s || '').split(';').map(d => d.split(':').map(x => x.trim())).filter(([p, v]) => {
+    if (!p || !v || !STYLE_OK.test(p.toLowerCase())) return false;
+    if (/url\(|expression|javascript/i.test(v)) return false;
+    if (p.toLowerCase() === 'width') return /^\d{1,3}%$/.test(v);
+    return true;
+  }).map(([p, v]) => `${p}:${v}`).join(';');
+}
+function cleanNodes(nodes) {
+  const out = [];
+  nodes.forEach(n => {
+    if (n.nodeType === 3) { out.push(document.createTextNode(n.textContent)); return; }
+    if (n.nodeType !== 1) return;
+    if (!TAG_OK.has(n.tagName)) { out.push(...cleanNodes([...n.childNodes])); return; }
+    const el = document.createElement(n.tagName.toLowerCase());
+    [...n.attributes].forEach(at => {
+      if (!ATTR_OK.has(at.name)) return;
+      if (at.name === 'href' && !/^https?:\/\//i.test(at.value)) return;
+      if (at.name === 'style') { const st = cleanStyle(at.value); if (st) el.setAttribute('style', st); return; }
+      if (at.name === 'class' && n.tagName !== 'FIGURE' && n.tagName !== 'DIV') return;
+      el.setAttribute(at.name, at.value);
+    });
+    if (el.tagName === 'IMG') {
+      if (!el.dataset.asset) return; // 外部URL画像は読み込まない
+    }
+    el.append(...cleanNodes([...n.childNodes]));
+    out.push(el);
+  });
+  return out;
+}
+function sanitize(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html || '';
+  const wrap = document.createElement('div');
+  wrap.append(...cleanNodes([...t.content.childNodes]));
+  return wrap.innerHTML;
+}
+
+/* ---------- 保存（デバウンス） ---------- */
+function setStatus(t) { $('#status').textContent = t; }
+function queueSave() {
+  if (!cur) return;
+  setStatus('編集中…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 450);
+}
+async function saveNow() {
+  clearTimeout(saveTimer);
+  if (!cur) return;
+  collectFromEditor();
+  cur.updatedAt = Date.now();
+  await dbWrite('notes', cur);
+  await gcAssets(cur);
+  setStatus('保存済み');
+  $('#upd').textContent = '最終更新: ' + new Date(cur.updatedAt).toLocaleString('ja-JP');
+  renderList();
+  updateStats();
+  refreshUsage();
+}
+function collectFromEditor() {
+  if (!cur) return;
+  cur.title = $('#title').value;
+  cur.tags = $('#tags').value.split(',').map(s => s.trim()).filter(Boolean);
+  if (cur.mode === 'word') {
+    $('#word').querySelector('.nx-handle')?.remove();
+    cur.content = $('#word').innerHTML;
+  } else if (cur.mode === 'text') {
+    cur.plain = $('#plain').value;
+  }
+}
+function refreshUsage() {
+  if (!navigator.storage?.estimate) { $('#usageText').textContent = '容量表示は非対応のブラウザです'; return; }
+  navigator.storage.estimate().then(e => {
+    const used = e.usage || 0, q = e.quota || 1;
+    $('#usageBar').style.width = Math.min(100, used / q * 100) + '%';
+    $('#usageText').textContent = `使用 ${(used / 1048576).toFixed(1)} MB / ${(q / 1048576 | 0).toLocaleString()} MB（このサイト全体）`;
+  });
+}
+
+/* ---------- 起動・移行 ---------- */
+async function init() {
+  try { await openDB(); }
+  catch (e) { toast('データベースを開けませんでした。プライベートモード等をご確認ください', 'err'); return; }
+  await migrateLegacy();
+  notes = (await dbAll('notes')).sort((a, b) => b.updatedAt - a.updatedAt);
+  if (notes.length === 0) await seedNote();
+  notes = (await dbAll('notes'));
+  const theme = localStorage.getItem('nsx_theme') || ((matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+  applyTheme(theme);
+  renderList();
+  refreshUsage();
+}
+async function seedNote() {
+  const n = newNoteObj('word', 'ようこそ NoteStudio X');
+  n.pinned = true;
+  n.tags = ['ガイド'];
+  n.content = '<h2>NoteStudio X へようこそ</h2><p>画像・GIF を <b>貼り付け（Ctrl+V）</b>・<b>ドラッグ＆ドロップ</b>・<b>ボタン</b>で挿入できます。挿入した画像はクリックで幅・配置・キャプション・拡大表示ができます。</p>';
+  await dbWrite('notes', n);
+}
+function toMs(v) { return typeof v === 'number' ? v : (Date.parse(v) || Date.now()); }
+async function migrateLegacy() {
+  if (localStorage.getItem('nsx_migrated')) return;
+  const out = [];
+  try {
+    (JSON.parse(localStorage.getItem('smartnote_pro_notes_v1') || '[]')).forEach(n => out.push({
+      id: 'pro_' + (n.id || uid('')), title: n.title || '', mode: n.mode === 'plain' ? 'text' : 'word',
+      tags: n.tags || [], pinned: !!n.pinned, content: sanitize(n.contentHtml || ''), plain: n.contentPlain || '',
+      sheet: null, createdAt: toMs(n.createdAt), updatedAt: toMs(n.updatedAt)
+    }));
+  } catch (e) { /* 旧データなし */ }
+  try {
+    (JSON.parse(localStorage.getItem('notestudio_notes_v2') || '[]')).forEach(n => out.push({
+      id: 'ns_' + (n.id || uid('')), title: n.title || '', mode: ['word', 'excel', 'text'].includes(n.mode) ? n.mode : 'word',
+      tags: [], pinned: !!n.pinned, content: sanitize(n.content || ''), plain: n.plainText || '',
+      sheet: Array.isArray(n.sheetData) ? sheetFromRows(n.sheetData) : null,
+      createdAt: toMs(n.updatedAt), updatedAt: toMs(n.updatedAt)
+    }));
+  } catch (e) { /* 旧データなし */ }
+  for (const n of out) await dbWrite('notes', n);
+  localStorage.setItem('nsx_migrated', '1'); // 旧キーは削除せず残す（安全のため）
+  if (out.length) toast(`旧データ ${out.length} 件を移行しました`);
+}
+
+/* ---------- 新規・一覧 ---------- */
+function newSheet(rows = 60, cols = 12) { return { rows, cols, cells: {} }; }
+function sheetFromRows(rows) {
+  const s = newSheet(Math.max(60, rows.length), Math.max(12, ...rows.map(r => r.length)));
+  rows.forEach((r, ri) => (Array.isArray(r) ? r : []).forEach((c, ci) => {
+    const v = typeof c === 'string' ? c : (c?.v ?? c?.value ?? c?.text ?? '');
+    if (v !== '' && v != null) s.cells[ri + ',' + ci] = { v: String(v) };
+  }));
+  return s;
+}
+function newNoteObj(mode, title = '') {
+  const now = Date.now();
+  return { id: uid('n_'), title, mode, tags: [], pinned: false, content: '', plain: '', sheet: mode === 'excel' ? newSheet() : null, createdAt: now, updatedAt: now };
+}
+async function createNote(mode) {
+  if (cur) await saveNow();
+  const n = newNoteObj(mode, '無題のメモ');
+  await dbWrite('notes', n);
+  notes.push(n);
+  await openNote(n.id);
+  $('#title').focus();
+  $('#title').select();
+}
+function renderList() {
+  const q = $('#q').value.trim().toLowerCase();
+  const fm = $('#fMode').value;
+  const sort = $('#sort').value;
+  let list = notes.filter(n => {
+    if (fm !== 'all' && n.mode !== fm) return false;
+    if (!q) return true;
+    const text = [n.title, n.content?.replace(/<[^>]+>/g, ' '), n.plain, (n.tags || []).join(' ')].join(' ').toLowerCase();
+    return text.includes(q);
+  });
+  list.sort((a, b) => {
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    if (sort === 'title') return (a.title || '').localeCompare(b.title || '', 'ja');
+    return b.updatedAt - a.updatedAt;
+  });
+  const modeName = { word: 'Word風', excel: 'Excel風', text: 'テキスト' };
+  $('#list').innerHTML = list.length ? list.map((n, i) => {
+    const preview = (n.mode === 'text' ? n.plain : n.mode === 'excel' ? '' : n.content?.replace(/<[^>]+>/g, ' ')) || '';
+    return `<div class="card ${cur && cur.id === n.id ? 'active' : ''}" data-id="${n.id}" style="animation-delay:${Math.min(i, 10) * 25}ms">
+      <div class="t">${n.pinned ? '📌' : ''}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.title || '無題')}</span></div>
+      <div class="p">${esc(preview.replace(/\s+/g, ' ').slice(0, 80)) || '（内容なし）'}</div>
+      <div class="m"><span class="badge ${n.mode}">${modeName[n.mode]}</span>${(n.tags || []).slice(0, 3).map(t => `<span>#${esc(t)}</span>`).join('')}<span style="margin-left:auto">${new Date(n.updatedAt).toLocaleDateString('ja-JP')}</span></div>
+    </div>`;
+  }).join('') : '<div style="color:var(--muted);text-align:center;padding:24px 8px">該当するメモがありません</div>';
+}
+$('#list').addEventListener('click', e => {
+  const c = e.target.closest('[data-id]');
+  if (c) openNote(c.dataset.id);
+});
+
+/* ---------- メモを開く・モード切替 ---------- */
+async function openNote(id) {
+  if (cur) await saveNow();
+  const n = notes.find(x => x.id === id);
+  if (!n) return;
+  cur = n;
+  $('#empty').classList.add('hidden');
+  $('#editor').classList.remove('hidden');
+  document.body.classList.add('editing');
+  $('#title').value = n.title || '';
+  $('#tags').value = (n.tags || []).join(', ');
+  $('#pin').classList.toggle('on', !!n.pinned);
+  $('#word').innerHTML = sanitize(n.content || '');
+  decorateWord();
+  hydrate($('#word'));
+  $('#plain').value = n.plain || '';
+  setMode(n.mode || 'word', false);
+  setStatus('保存済み');
+  $('#upd').textContent = '最終更新: ' + new Date(n.updatedAt).toLocaleString('ja-JP');
+  renderList();
+  updateStats();
+}
+function setMode(mode, save = true) {
+  if (!cur) return;
+  if (cur.mode === 'word' && mode !== 'word') collectFromEditor();
+  cur.mode = mode;
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.mode === mode));
+  $('#tbWord').classList.toggle('hidden', mode !== 'word');
+  $('#word').classList.toggle('hidden', mode !== 'word');
+  $('#tbExcel').classList.toggle('hidden', mode !== 'excel');
+  $('#sheetWrap').classList.toggle('hidden', mode !== 'excel');
+  $('#plain').classList.toggle('hidden', mode !== 'text');
+  if (mode === 'excel') renderSheet();
+  if (mode === 'text') $('#plain').focus();
+  updateStats();
+  if (save) queueSave();
+}
+$$('.tab').forEach(t => t.onclick = () => setMode(t.dataset.mode));
+$$('[data-new]').forEach(b => b.onclick = () => { createNote(b.dataset.new); document.body.classList.add('editing'); });
+$('#q').oninput = renderList;
+$('#fMode').onchange = renderList;
+$('#sort').onchange = renderList;
+$('#back').onclick = async () => {
+  await saveNow();
+  cur = null;
+  document.body.classList.remove('editing');
+  $('#editor').classList.add('hidden');
+  $('#empty').classList.remove('hidden');
+  renderList();
+};
+$('#title').oninput = queueSave;
+$('#tags').oninput = queueSave;
+$('#plain').oninput = queueSave;
+$('#pin').onclick = () => { if (!cur) return; cur.pinned = !cur.pinned; $('#pin').classList.toggle('on', cur.pinned); queueSave(); };
+$('#del').onclick = async () => {
+  if (!cur || !confirm(`「${cur.title || '無題'}」を削除しますか？画像も削除されます。`)) return;
+  const id = cur.id;
+  for (const a of await assetsOf(id)) {
+    await dbDel('assets', a.id);
+    if (urlCache.has(a.id)) { URL.revokeObjectURL(urlCache.get(a.id)); urlCache.delete(a.id); }
+  }
+  await dbDel('notes', id);
+  notes = notes.filter(n => n.id !== id);
+  clearTimeout(saveTimer);
+  cur = null;
+  document.body.classList.remove('editing');
+  $('#editor').classList.add('hidden');
+  $('#empty').classList.remove('hidden');
+  renderList(); refreshUsage();
+  toast('削除しました');
+};
+$('#themeBtn').onclick = () => applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+function applyTheme(t) {
+  document.documentElement.classList.toggle('dark', t === 'dark');
+  localStorage.setItem('nsx_theme', t);
+  $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+}
+
+/* ---------- Word風エディタ ---------- */
+function decorateWord() {
+  $('#word').querySelectorAll('figure').forEach(f => { f.contentEditable = 'false'; f.classList.remove('sel'); });
+  $('#word').querySelectorAll('figcaption').forEach(c => c.contentEditable = 'true');
+}
+$$('#tbWord [data-cmd]').forEach(b => {
+  b.onmousedown = e => e.preventDefault();
+  b.onclick = () => { $('#word').focus(); document.execCommand(b.dataset.cmd, false, null); queueSave(); };
+});
+$$('#tbWord [data-block]').forEach(b => {
+  b.onmousedown = e => e.preventDefault();
+  b.onclick = () => {
+    $('#word').focus();
+    const v = b.dataset.block;
+    document.execCommand('formatBlock', false, v === 'p' ? 'p' : v === 'blockquote' ? 'blockquote' : v);
+    queueSave();
+  };
+});
+$('#fore').oninput = e => { $('#word').focus(); document.execCommand('foreColor', false, e.target.value); queueSave(); };
+$('#word').addEventListener('input', queueSave);
+$('#word').addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => IMG_TYPES.includes(f.type));
+  const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === 'file' && IMG_TYPES.includes(i.type));
+  if (files.length || items.length) {
+    e.preventDefault();
+    insertImages(files.length ? files : items.map(i => i.getAsFile()).filter(Boolean));
+    return;
+  }
+  const html = e.clipboardData.getData('text/html');
+  if (html) { e.preventDefault(); document.execCommand('insertHTML', false, sanitize(html)); queueSave(); }
+  // プレーンテキストはブラウザ既定の貼り付け
+});
+$('#btnImg').onclick = () => { pendingCell = null; $('#imgFile').click(); };
+$('#imgFile').onchange = e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (pendingCell) insertCellImage(files[0]); else insertImages(files);
+};
+function insertFigureHTML(id, name, w) {
+  return `<figure class="nx-fig" data-w="${w || 50}" data-align="center" contenteditable="false"><img data-asset="${id}" alt="${esc(name)}"><figcaption contenteditable="true"></figcaption></figure><p><br></p>`;
+}
+async function insertImages(files) {
+  if (!cur) return;
+  const word = $('#word');
+  if (cur.mode !== 'word') setMode('word', false);
+  word.focus();
+  for (const f of files) {
+    const id = await storeImageFile(f);
+    if (!id) continue;
+    const sel = getSelection();
+    if (!sel.rangeCount || !word.contains(sel.anchorNode)) {
+      const r = document.createRange(); r.selectNodeContents(word); r.collapse(false);
+      sel.removeAllRanges(); sel.addRange(r);
+    }
+    document.execCommand('insertHTML', false, insertFigureHTML(id, f.name));
+    decorateWord();
+    await hydrate(word);
+  }
+  queueSave();
+}
+// ドラッグ＆ドロップ（エディタ全体）
+const bodyArea = $('#bodyArea'), dropEl = $('#drop');
+let dragDepth = 0;
+bodyArea.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; dropEl.classList.remove('hidden'); } });
+bodyArea.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dropEl.classList.add('hidden'); } });
+bodyArea.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+bodyArea.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0; dropEl.classList.add('hidden');
+  const files = [...e.dataTransfer.files].filter(f => IMG_TYPES.includes(f.type));
+  if (!files.length) return;
+  if (cur?.mode === 'excel') {
+    const td = e.target.closest?.('td');
+    if (td) { excelSel = { r: +td.dataset.r, c: +td.dataset.c }; pendingCell = true; insertCellImage(files[0]); return; }
+  }
+  const pos = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+  if (pos && cur?.mode === 'word') { const s = getSelection(); s.removeAllRanges(); s.addRange(pos); }
+  insertImages(files);
+});
+
+/* 画像の選択 → 操作バー */
+const imgbar = $('#imgbar');
+let selFig = null;
+function selectFigure(fig) {
+  if (selFig && selFig !== fig) { selFig.classList.remove('sel'); selFig.querySelector('.nx-handle')?.remove(); }
+  selFig = fig;
+  fig.classList.add('sel');
+  if (!fig.querySelector('.nx-handle')) {
+    const h = document.createElement('div');
+    h.className = 'nx-handle';
+    h.contentEditable = 'false';
+    fig.appendChild(h);
+    h.addEventListener('pointerdown', startResize);
+  }
+  const r = fig.getBoundingClientRect();
+  imgbar.classList.remove('hidden');
+  imgbar.style.left = Math.max(8, Math.min(innerWidth - 420, r.left + r.width / 2 - 200)) + 'px';
+  imgbar.style.top = Math.max(60, r.top - 46) + 'px';
+}
+function deselectFigure() {
+  if (!selFig) return;
+  selFig.classList.remove('sel');
+  selFig.querySelector('.nx-handle')?.remove();
+  selFig = null;
+  imgbar.classList.add('hidden');
+}
+$('#word').addEventListener('click', e => {
+  const fig = e.target.closest('figure.nx-fig');
+  if (fig && e.target.tagName === 'IMG') { selectFigure(fig); return; }
+  if (!e.target.closest('figure')) deselectFigure();
+});
+$('#word').addEventListener('dblclick', e => {
+  if (e.target.tagName === 'IMG') openLightbox(e.target.src);
+});
+$('#word').addEventListener('scroll', deselectFigure);
+document.addEventListener('mousedown', e => { if (!e.target.closest('#imgbar') && !e.target.closest('figure')) deselectFigure(); });
+imgbar.addEventListener('mousedown', e => e.preventDefault());
+imgbar.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !selFig) return;
+  if (b.dataset.w) { selFig.dataset.w = b.dataset.w; selFig.style.width = ''; }
+  if (b.dataset.al) selFig.dataset.align = b.dataset.al;
+  if (b.dataset.act === 'cap') selFig.querySelector('figcaption').focus();
+  if (b.dataset.act === 'zoom') openLightbox(selFig.querySelector('img').src);
+  if (b.dataset.act === 'del') {
+    const f = selFig; deselectFigure(); f.remove(); queueSave(); toast('画像を削除しました');
+    return;
+  }
+  queueSave();
+});
+let resizing = null;
+function startResize(e) {
+  e.preventDefault(); e.stopPropagation();
+  const fig = e.target.closest('figure');
+  const parent = fig.parentElement.getBoundingClientRect();
+  resizing = { fig, parent };
+  e.target.setPointerCapture(e.pointerId);
+  e.target.onpointermove = ev => {
+    const pct = Math.round(Math.max(10, Math.min(100, (ev.clientX - parent.left) / parent.width * 100)));
+    fig.style.width = pct + '%';
+    fig.dataset.w = 'custom';
+  };
+  e.target.onpointerup = () => { e.target.onpointermove = null; resizing = null; queueSave(); };
+}
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('#lightbox').classList.add('hidden'); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selFig && document.activeElement !== null && !selFig.querySelector('figcaption').contains(document.activeElement)) {
+    const f = selFig; deselectFigure(); f.remove(); queueSave();
+    e.preventDefault();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(); toast('保存しました'); }
+});
+function openLightbox(src) {
+  $('#lbImg').src = src;
+  $('#lightbox').classList.remove('hidden');
+}
+$('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
+
+/* ---------- Excel風 ---------- */
+const colName = c => { let s = '', n = c; do { s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26) - 1; } while (n >= 0); return s; };
+function renderSheet() {
+  if (!cur) return;
+  if (!cur.sheet) cur.sheet = newSheet();
+  const S = cur.sheet;
+  let h = '<table><thead><tr><th></th>';
+  for (let c = 0; c < S.cols; c++) h += `<th>${colName(c)}</th>`;
+  h += '</tr></thead><tbody>';
+  for (let r = 0; r < S.rows; r++) {
+    h += `<tr><th>${r + 1}</th>`;
+    for (let c = 0; c < S.cols; c++) {
+      const cell = S.cells[r + ',' + c] || {};
+      h += `<td data-r="${r}" data-c="${c}" contenteditable="true" class="${excelSel && excelSel.r === r && excelSel.c === c ? 'sel' : ''}">${cell.a ? `<img class="thumb" data-asset="${cell.a}" alt="">` : ''}<span class="txt ${cell.b ? 'b' : ''}">${esc(cell.v || '')}</span></td>`;
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  $('#sheetWrap').innerHTML = h;
+  hydrate($('#sheetWrap'));
+  updateXSel();
+}
+function updateXSel() {
+  if (!excelSel) { $('#xSel').textContent = ''; return; }
+  $('#xSel').textContent = `選択: ${colName(excelSel.c)}${excelSel.r + 1}`;
+}
+$('#sheetWrap').addEventListener('click', e => {
+  const td = e.target.closest('td');
+  if (!td) return;
+  excelSel = { r: +td.dataset.r, c: +td.dataset.c };
+  $$('#sheetWrap td.sel').forEach(x => x.classList.remove('sel'));
+  td.classList.add('sel');
+  updateXSel();
+});
+$('#sheetWrap').addEventListener('input', e => {
+  const td = e.target.closest('td');
+  if (!td || !cur?.sheet) return;
+  const key = td.dataset.r + ',' + td.dataset.c;
+  const v = td.querySelector('.txt').textContent;
+  if (v) cur.sheet.cells[key] = { ...(cur.sheet.cells[key] || {}), v };
+  else if (cur.sheet.cells[key]) { delete cur.sheet.cells[key].v; if (!cur.sheet.cells[key].a) delete cur.sheet.cells[key]; }
+  queueSave();
+});
+$('#sheetWrap').addEventListener('paste', e => {
+  const td = e.target.closest('td');
+  if (!td) return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => IMG_TYPES.includes(f.type));
+  if (files.length) { e.preventDefault(); excelSel = { r: +td.dataset.r, c: +td.dataset.c }; insertCellImage(files[0]); return; }
+  e.preventDefault();
+  const txt = e.clipboardData.getData('text/plain');
+  document.execCommand('insertText', false, txt);
+});
+async function insertCellImage(file) {
+  if (!file || !excelSel || !cur) { toast('先にセルを選択してください', 'err'); return; }
+  const id = await storeImageFile(file);
+  if (!id) return;
+  const key = excelSel.r + ',' + excelSel.c;
+  cur.sheet.cells[key] = { ...(cur.sheet.cells[key] || {}), a: id };
+  renderSheet();
+  queueSave();
+}
+function sheetAddRows(n) { if (!cur?.sheet) return; cur.sheet.rows = Math.min(ROWS_MAX, cur.sheet.rows + n); renderSheet(); queueSave(); }
+function sheetAddCols(n) { if (!cur?.sheet) return; cur.sheet.cols = Math.min(COLS_MAX, cur.sheet.cols + n); renderSheet(); queueSave(); }
+$('#xRowAdd').onclick = () => sheetAddRows(20);
+$('#xColAdd').onclick = () => sheetAddCols(4);
+$('#xBold').onclick = () => {
+  if (!excelSel || !cur?.sheet) return;
+  const k = excelSel.r + ',' + excelSel.c;
+  const cell = cur.sheet.cells[k] || (cur.sheet.cells[k] = {});
+  cell.b = !cell.b;
+  renderSheet(); queueSave();
+};
+$('#xImg').onclick = () => { if (!excelSel) { toast('先にセルを選択してください', 'err'); return; } pendingCell = true; $('#imgFile').click(); };
+
+/* ---------- 統計 ---------- */
+function updateStats() {
+  if (!cur) return;
+  let txt = '', label = '';
+  if (cur.mode === 'word') { txt = $('#word').innerText || ''; label = '文字数'; }
+  else if (cur.mode === 'text') { txt = $('#plain').value || ''; label = '文字数'; }
+  if (cur.mode === 'excel') {
+    const cells = cur.sheet ? Object.values(cur.sheet.cells).filter(c => c.v || c.a).length : 0;
+    $('#stats').textContent = `入力セル数: ${cells.toLocaleString()}`;
+    return;
+  }
+  const lines = txt ? txt.split('\n').length : 0;
+  $('#stats').textContent = `${label}: ${txt.replace(/\s/g, '').length.toLocaleString()} ・ 行数: ${lines.toLocaleString()}`;
+}
+
+/* ---------- 書き出し ---------- */
+function download(content, name, mime) {
+  const b = new Blob([content], { type: mime });
+  const u = URL.createObjectURL(b);
+  const a = document.createElement('a');
+  a.href = u; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+const safeName = s => (s || '無題').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
+function blobToDataURL(b) {
+  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+}
+function stripNote(n) {
+  return { id: n.id, title: n.title, mode: n.mode, tags: n.tags, pinned: n.pinned, content: n.content, plain: n.plain, sheet: n.sheet, createdAt: n.createdAt, updatedAt: n.updatedAt };
+}
+async function buildNSNote(list, fileName) {
+  await saveNow();
+  const ids = new Set(); list.forEach(n => refIds(n).forEach(i => ids.add(i)));
+  const assets = [];
+  for (const id of ids) {
+    const a = await dbGet('assets', id);
+    if (!a) continue;
+    assets.push({ id: a.id, noteId: a.noteId, name: a.name, type: a.type, w: a.w, h: a.h, data: await blobToDataURL(a.blob) });
+  }
+  const payload = {
+    format: 'notestudio-format', version: 3, exportedAt: new Date().toISOString(),
+    type: list.length === 1 ? 'single' : 'bundle', notes: list.map(stripNote), assets
+  };
+  download(JSON.stringify(payload), fileName, 'application/json;charset=utf-8');
+  toast(`.nsnote（画像${assets.length}件同梱）で書き出しました`);
+}
+$('#expAll').onclick = () => buildNSNote(notes, `notestudio_all_${new Date().toISOString().slice(0, 10)}.nsnote`);
+$('#exp').onchange = async e => {
+  const v = e.target.value; e.target.value = '';
+  if (!cur) return;
+  collectFromEditor();
+  if (v === 'nsnote') return buildNSNote([cur], safeName(cur.title) + '.nsnote');
+  if (v === 'html') {
+    const ids = refIds(cur);
+    const map = {};
+    for (const id of ids) { const a = await dbGet('assets', id); if (a) map[id] = await blobToDataURL(a.blob); }
+    const body = (cur.content || '').replace(/<img([^>]*?)data-asset="([^"]+)"/g, (m, attrs, id) => map[id] ? `<img${attrs}src="${map[id]}"` : m);
+    const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${esc(cur.title)}</title><style>body{font-family:system-ui,"Noto Sans JP",sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.85}.nx-fig{margin:14px auto;width:50%}.nx-fig img{width:100%;border-radius:8px}.nx-fig figcaption{font-size:12px;color:#64748b;text-align:center}.nx-fig[data-w="25"]{width:25%}.nx-fig[data-w="75"]{width:75%}.nx-fig[data-w="100"]{width:100%}.nx-fig[data-align="left"]{margin-left:0}.nx-fig[data-align="right"]{margin-right:0}</style></head><body><h1>${esc(cur.title)}</h1>${body}</body></html>`;
+    return download(html, safeName(cur.title) + '.html', 'text/html;charset=utf-8');
+  }
+  if (v === 'txt') {
+    const t = cur.mode === 'text' ? cur.plain : cur.mode === 'excel' ? sheetToText() : ($('#word').innerText || '');
+    return download(t, safeName(cur.title) + '.txt', 'text/plain;charset=utf-8');
+  }
+  if (v === 'csv') {
+    const S = cur.sheet || newSheet();
+    const rows = [];
+    for (let r = 0; r < S.rows; r++) {
+      const row = [];
+      for (let c = 0; c < S.cols; c++) row.push(`"${(S.cells[r + ',' + c]?.v || '').replace(/"/g, '""')}"`);
+      rows.push(row.join(','));
+    }
+    return download('\uFEFF' + rows.join('\r\n'), safeName(cur.title) + '.csv', 'text/csv;charset=utf-8');
+  }
+  if (v === 'print') window.print();
+};
+function sheetToText() {
+  const S = cur.sheet || newSheet(); const out = [];
+  for (let r = 0; r < S.rows; r++) {
+    const row = []; for (let c = 0; c < S.cols; c++) row.push(S.cells[r + ',' + c]?.v || '');
+    if (row.some(Boolean)) out.push(row.join('\t'));
+  }
+  return out.join('\n');
+}
+
+/* ---------- 読込（.nsnote v2/v3・.snote） ---------- */
+$('#impBtn').onclick = () => $('#impFile').click();
+$('#impFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const p = JSON.parse(await f.text());
+    let added = 0;
+    const assetMap = {};
+    if (p.format === 'notestudio-format' && Array.isArray(p.notes)) {
+      for (const a of (p.assets || [])) {
+        const newId = uid('a_');
+        assetMap[a.id] = newId;
+        const blob = await (await fetch(a.data)).blob();
+        await dbWrite('assets', { id: newId, noteId: null, blob, name: a.name, type: a.type, w: a.w, h: a.h, createdAt: Date.now() });
+      }
+      for (const n of p.notes) {
+        let content = sanitize(n.content || '');
+        content = content.replace(/data-asset="([^"]+)"/g, (m, id) => assetMap[id] ? `data-asset="${assetMap[id]}"` : m);
+        const note = { id: uid('n_'), title: n.title || '', mode: n.mode || 'word', tags: n.tags || [], pinned: !!n.pinned, content, plain: n.plain || n.plainText || '', sheet: n.sheet || (n.sheetData ? sheetFromRows(n.sheetData) : null), createdAt: toMs(n.createdAt), updatedAt: toMs(n.updatedAt) };
+        if (note.sheet?.cells) Object.values(note.sheet.cells).forEach(c => { if (c.a && assetMap[c.a]) c.a = assetMap[c.a]; });
+        await dbWrite('notes', note); notes.push(note); added++;
+      }
+      // 所属を付け直す
+      for (const n of notes.slice(-added)) for (const a of (p.assets || [])) if (assetMap[a.id]) {
+        const rec = await dbGet('assets', assetMap[a.id]);
+        if (rec && !rec.noteId) { rec.noteId = n.id; await dbWrite('assets', rec); }
+      }
+    } else if (p.format === 'SMARTNOTE_PRO_FORMAT') {
+      const list = p.type === 'bundle' ? p.notes : [p.note];
+      for (const n of list.filter(Boolean)) {
+        const note = { id: uid('n_'), title: n.title || '', mode: n.mode === 'plain' ? 'text' : 'word', tags: n.tags || [], pinned: !!n.pinned, content: sanitize(n.contentHtml || ''), plain: n.contentPlain || '', sheet: null, createdAt: toMs(n.createdAt), updatedAt: toMs(n.updatedAt) };
+        await dbWrite('notes', note); notes.push(note); added++;
+      }
+    } else throw new Error('unknown');
+    renderList(); refreshUsage();
+    toast(`${added} 件のメモを読み込みました`);
+  } catch (err) {
+    toast('対応していないファイル形式です（.nsnote / .snote）', 'err');
+  }
+};
+
+/* ---------- トースト ---------- */
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'err' ? ' err' : '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, 2600);
+}
+
+/* 自動保存（離脱時も保存） */
+window.addEventListener('pagehide', () => { if (cur) { clearTimeout(saveTimer); collectFromEditor(); dbWrite('notes', cur); } });
+
+init();
+</script>
+</body>
+</html>
