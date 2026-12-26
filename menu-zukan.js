@@ -497,7 +497,7 @@ const ensureZukanModal = (isTopPage) => {
       <div class="sz-grid" id="szRareGrid"></div>
       <h3 class="sz-section-title">通常季節画像（いつでも閲覧可能）</h3>
       <div class="sz-grid" id="szNormalGrid"></div>
-      <center><p>最終更新: 2026.12.22</p></center>
+      <center><p>最終更新: 2026.12.26</p></center>
     </div>
   `;
   document.body.appendChild(backdrop);
