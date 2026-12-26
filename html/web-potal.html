@@ -338,6 +338,13 @@
       100% { transform: rotate(360deg); }
     }
     .hidden { opacity: 0; }
+
+.app-link-group {
+  display: flex;
+  flex-wrap: wrap; /* スマホで入りきらないときは自動で折り返す */
+  gap: 8px;        /* リンク同士のすき間 */
+  align-items: center;
+}
   </style>
 </head>
 <body id="top">
@@ -388,6 +395,20 @@
             <p class="app-desc">手軽に写真をアップロード (撮影)。サーバー上に保存されます。</p>
           </div>
           <a href="../photo-service/photo.html" class="app-link">アプリを開く</a>
+        </div>
+
+
+        <div class="app-card" data-name="墨鬼の書・墨の速さ">
+          <div>
+            <div class="app-category">タイピング</div>
+            <h3 class="app-name">墨鬼の書・墨の速さ</h3>
+            <p class="app-desc">前作「日本語タイピング」の欠点を可能な限り改善し、最新技術を利用して作り直しました。</p>
+          </div>
+           <div class="app-link-group">
+              <a href="../app/sumi-oni-typing/sumi-oni-typing-v1.html" class="app-link">墨鬼の書ver.1</a>
+              <a href="../app/sumi-oni-typing/sumi-oni-typing-v2.html" class="app-link">墨鬼の書ver.2</a>
+              <a href="../app/sumi-oni-typing/sumi-oni-speed.html" class="app-link">墨の速さ (こちらはスマホでプレイできるかも?)</a>
+           </div>
         </div>
 
         <div class="app-card" data-name="寿司タイピング">
