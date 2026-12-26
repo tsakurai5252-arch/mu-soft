@@ -2701,7 +2701,7 @@ ellipsisItemsHTML = `
 
       breadcrumbNav.innerHTML = `
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="#">尾三卓球大会</a></li>
+          <li class="breadcrumb-item"><a href="#">MU Soft</a></li>
           <li class="breadcrumb-item"><a href="${categoryHref}">${categoryName}</a></li>
           <li class="breadcrumb-item active" aria-current="page">${pageTitle}</li>
         </ol>
