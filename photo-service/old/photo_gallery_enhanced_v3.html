@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>フォトギャラリー共有</title>
+  <style>
+    :root{--bg:#f3f6fb;--surface:#fff;--text:#202938;--muted:#687487;--accent:#3978d5;--accent-dark:#245db0;--border:#e1e7f0;--shadow:0 3px 14px rgba(35,55,85,.07)}
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);padding:13px max(16px,calc((100% - 1120px)/2));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+    .brand{font-size:19px;font-weight:800;letter-spacing:.03em;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent);display:inline-block}
+    .header-actions{display:flex;align-items:center;gap:10px}.account-trigger{width:40px;height:40px;padding:0;border-radius:11px;background:#edf1f6;color:#34445c;font-size:23px;line-height:1}.account-trigger:hover{background:#e0e7f0;box-shadow:none}
+    .account-wrap{position:relative}.account-menu{position:absolute;right:0;top:48px;width:230px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 12px 35px rgba(20,35,60,.18);z-index:25;display:none}.account-menu.open{display:block}.account-menu button{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu button:hover{background:#f0f4fa}.account-menu button.danger{color:#b52d37}.account-meta{padding:9px 11px 11px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:5px}
+    .auth-screen,.startup-screen{position:fixed;inset:0;z-index:100;background:linear-gradient(145deg,#172b49,#315f9b);display:flex;align-items:center;justify-content:center;padding:20px;color:#fff}.startup-screen{z-index:120;flex-direction:column;gap:15px;transition:opacity .2s,visibility .2s}.startup-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}.startup-mark{font-size:27px;font-weight:850;letter-spacing:.04em}.startup-spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:network-spin .8s linear infinite}.auth-card{width:min(420px,100%);background:#fff;color:var(--text);border-radius:18px;padding:25px;box-shadow:0 18px 55px rgba(0,0,0,.25)}.auth-card h1{font-size:21px;margin:0 0 7px}.auth-card p{color:var(--muted);font-size:13px;margin:0 0 18px}.auth-card input{width:100%;margin:6px 0 10px}.auth-card .auth-actions{display:flex;gap:8px;flex-wrap:wrap}.auth-card .auth-actions button{flex:1}.auth-error{min-height:20px;color:#b52d37;font-size:12px;margin-top:10px}
+    .tile-tools{position:absolute;right:7px;top:7px;display:flex;gap:5px;z-index:2}.tile-tools button{padding:6px 8px;font-size:11px;border-radius:7px;background:rgba(20,30,45,.82);color:#fff;box-shadow:none;transform:none}.tile-tools button:hover{background:#172b49}.editor{position:fixed;inset:0;z-index:80;background:rgba(8,15,27,.92);display:none;align-items:center;justify-content:center;padding:14px}.editor.open{display:flex}.editor-panel{width:min(1000px,100%);max-height:100%;overflow:auto;background:#fff;color:var(--text);border-radius:15px;padding:15px}.editor-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}.editor-toolbar input[type=color]{width:38px;height:36px;padding:2px}.editor-canvas-wrap{background:#e9edf3;display:flex;justify-content:center;align-items:center;max-height:65vh;overflow:auto;border-radius:10px}.editor-canvas-wrap canvas{max-width:100%;height:auto;touch-action: none}.editor-toolbar input[type=text]{min-width:140px;flex:1}
+    .tile-tools{opacity:0;transition:opacity .15s}.tile:hover .tile-tools,.tile:focus-within .tile-tools{opacity:1}@media(hover:none){.tile-tools{opacity:1}}
+    .storage-badge{background:#edf4ff;color:var(--accent-dark);padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700}
+    main{max-width:1120px;margin:0 auto;padding:22px 16px 48px}.card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:18px;margin-bottom:20px;box-shadow:var(--shadow)}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}input[type=text],input[type=file]{max-width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:14px;transition:border-color .15s,box-shadow .15s}
+    input[type=text]:focus,input[type=file]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,120,213,.12)}
+    button{padding:10px 15px;border:0;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;transition:background-color .15s,transform .15s,box-shadow .15s}
+    button:hover{background:var(--accent-dark);box-shadow:0 3px 9px rgba(36,93,176,.2);transform:translateY(-1px)}button:active{transform:translateY(1px);box-shadow:none}
+    button:focus-visible{outline:3px solid rgba(57,120,213,.3);outline-offset:2px}button.secondary{background:#edf1f6;color:#435066}button.secondary:hover{background:#e0e7f0;box-shadow:none}
+    .queue{display:flex;gap:10px;overflow-x:auto;margin-top:14px;padding:2px 2px 8px}.queue img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex:0 0 auto}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 20px}.tab{background:#fff;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:8px 15px;font-size:12px}
+    .tab.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 2px 7px rgba(57,120,213,.2)}
+    .date-group{margin-bottom:28px;animation:fade-up .28s ease-out both}.date-heading{font-size:15px;font-weight:800;margin:0 0 12px;padding:0 2px 9px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}
+    .date-heading span:last-child{font-size:12px;color:var(--muted);font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:11px}
+    .tile{position:relative;aspect-ratio:1/1;border-radius:11px;overflow:hidden;background:#e8edf4;box-shadow:0 1px 4px rgba(20,40,70,.08);cursor:zoom-in;isolation:isolate}
+    .tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .22s ease;background:#e8edf4}.tile:hover img{transform:scale(1.045)}
+    .tile:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.tile-meta{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 9px;background:linear-gradient(transparent,rgba(10,20,35,.78));color:#fff;font-size:11px;line-height:1.4;pointer-events:none}
+    #status{margin-top:11px;font-size:13px;color:var(--muted);min-height:1.3em}.empty-state{padding:28px;text-align:center;color:var(--muted)}
+    .network-status{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:11px 15px;background:#202d40;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:12px;box-shadow:0 5px 22px rgba(15,30,50,.22);font-size:13px;font-weight:700;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .16s,transform .16s,visibility .16s}
+    .network-status.visible{opacity:1;visibility:visible;transform:translateY(0)}
+    .network-status.error{background:#8f3030}
+    .network-spinner{width:15px;height:15px;flex:0 0 15px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:network-spin .7s linear infinite}
+    .network-status.error .network-spinner{display:none}
+    @keyframes network-spin{to{transform:rotate(360deg)}}
+    .lightbox{position:fixed;inset:0;z-index:30;background:rgba(9,16,28,.88);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+    .lightbox.open{opacity:1;visibility:visible}.lightbox img{display:block;max-width:min(100%,1200px);max-height:85vh;object-fit:contain;border-radius:8px;box-shadow:0 8px 35px rgba(0,0,0,.3)}
+    .lightbox-close{position:absolute;top:15px;right:17px;width:42px;height:42px;padding:0;border-radius:50%;font-size:25px;background:rgba(255,255,255,.16);color:#fff}.lightbox-close:hover{background:rgba(255,255,255,.28);box-shadow:none}
+    @keyframes fade-up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:600px){main{padding:14px 11px 32px}.card{padding:14px;border-radius:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{border-radius:8px}header{padding:11px 13px}.brand{font-size:17px}}
+    @media(hover:none){.tile:hover img{transform:none}button:hover{transform:none;box-shadow:none}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+      .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.admin-subcard{border:1px solid var(--border);border-radius:12px;padding:13px;min-width:0}.admin-subcard h3{font-size:15px;margin:0 0 10px}.admin-subcard input,.admin-subcard textarea{width:100%;margin:5px 0 9px}.admin-subcard textarea{resize:vertical;font:inherit;font-size:13px}.admin-user-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}.admin-user-actions{display:flex;gap:5px;flex-wrap:wrap}.admin-user-actions button{font-size:11px;padding:6px 8px}.admin-status{font-size:11px;color:var(--muted)}.notice-item{padding:10px 0;border-bottom:1px solid var(--border)}.notice-item strong{display:block}.notice-item p{white-space:pre-wrap;margin:5px 0;font-size:13px}.notice-item small{color:var(--muted)}.admin-raw textarea{font-family:ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}
+</style>
+</head>
+<body>
+  <div class="startup-screen" id="startupScreen"><div class="startup-mark">共有フォト</div><div class="startup-spinner"></div><div>保存済みアカウントを確認しています...</div></div>
+  <div class="auth-screen" id="authScreen" style="display:none">
+    <div class="auth-card">
+      <h1 id="authTitle">ログイン</h1><p>アカウントでログイン、または新規登録してください。</p>
+      <input id="authUsername" type="text" placeholder="ユーザー名" autocomplete="username">
+      <input id="authPassword" type="password" placeholder="パスワード" autocomplete="current-password">
+      <div class="auth-actions"><button id="loginButton" type="button">ログイン</button><button id="registerButton" type="button" class="secondary">新規登録</button></div>
+      <div class="auth-error" id="authError" role="alert"></div>
+    </div>
+  </div>
+  <header>
+    <div class="brand">共有フォト</div>
+    <div class="header-actions">
+      <div class="storage-badge" id="storageInfo">使用容量: 集計中...</div>
+      <div class="storage-badge" id="gasVersion">バージョン: 確認中...</div>
+      <div class="account-wrap">
+        <button class="account-trigger" id="accountTrigger" type="button" aria-label="アカウントメニュー" aria-expanded="false">⋮</button>
+        <div class="account-menu" id="accountMenu">
+          <div class="account-meta" id="accountMeta">未ログイン</div>
+          <button id="switchAccount" type="button">アカウントを切り替え</button>
+          <button id="logoutButton" type="button">ログアウト</button>
+          <button id="deleteAccountButton" class="danger" type="button">アカウントを削除</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="noticeSection" style="display:none">
+      <h2>お知らせ</h2>
+      <div id="noticeList"></div>
+    </section>
+
+    <section class="card" id="adminPanel" style="display:none">
+      <h2>管理者メニュー</h2>
+      <div class="admin-grid">
+        <section class="admin-subcard">
+          <h3>お知らせを投稿</h3>
+          <input id="noticeTitle" type="text" placeholder="タイトル">
+          <textarea id="noticeBody" rows="4" placeholder="お知らせ本文"></textarea>
+          <button id="postNotice" type="button">お知らせを公開</button>
+        </section>
+        <section class="admin-subcard">
+          <h3>ユーザー管理</h3>
+          <div id="adminUsers"><p>ユーザー情報を読み込み中...</p></div>
+        </section>
+        <section class="admin-subcard admin-raw">
+          <h3>スプレッドシート原文テキスト</h3>
+          <button id="loadRawSheet" class="secondary" type="button">原文を読み込む</button>
+          <textarea id="rawSheetText" rows="12" readonly placeholder="読み込みボタンを押すと、シート1のA～G列をテキスト表示します。"></textarea>
+          <small id="rawSheetInfo">画像データ本体（Base64列）は除外します。</small>
+        </section>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <input id="photographer" type="text" placeholder="撮影者名（初回登録）">
+        <button id="saveAuthor" type="button" class="secondary">撮影者を登録</button>
+        <input id="memo" type="text" placeholder="メモ（任意）" style="flex: 1; min-width: 180px;">
+      </div>
+      <div class="row" style="margin-top: 10px;">
+        <input id="camera" type="file" accept="image/*" capture="environment" multiple>
+        <button id="send" type="button">まとめて保存（0枚）</button>
+        <button id="clearQueue" type="button" class="secondary">選択クリア</button>
+        <button id="reload" type="button" class="secondary">一覧更新</button>
+      </div>
+      <div class="queue" id="queue"></div>
+      <div id="status"></div>
+    </section>
+
+    <div class="tabs" id="photographerTabs"></div>
+    <div id="gallery"></div>
+  </main>
+
+  <div id="networkStatus" class="network-status" role="status" aria-live="polite" aria-atomic="true">
+    <span class="network-spinner" aria-hidden="true"></span>
+    <span id="networkStatusText">サーバーと通信中...</span>
+  </div>
+
+  <div class="editor" id="editor" role="dialog" aria-modal="true" aria-label="写真編集">
+    <div class="editor-panel">
+      <div class="row" style="justify-content:space-between"><strong>写真を加工</strong><button id="closeEditor" class="secondary" type="button">閉じる</button></div>
+      <div class="editor-toolbar">
+        <button id="penTool" type="button" class="secondary">鉛筆</button>
+        <button id="textTool" type="button" class="secondary">文字入力</button>
+        <input id="editorText" type="text" placeholder="入力する文字">
+        <label>色 <input id="editorColor" type="color" value="#ff3030"></label>
+        <label>太さ <input id="editorSize" type="range" min="1" max="24" value="5"></label>
+        <button id="undoEdit" class="secondary" type="button">元に戻す</button>
+        <button id="saveEdit" type="button">加工を保存</button>
+      </div>
+      <div class="editor-canvas-wrap"><canvas id="editCanvas"></canvas></div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="写真の拡大表示">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="閉じる">×</button>
+    <img id="lightboxImage" alt="">
+  </div>
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycby5YLIg0w3uvmHV0ZOIyEGmkL88bTjl4Ib6LqhMU2zDfPHojprnAQ9Xb3kDmX25tN6gIQ/exec';
+    const AUTHOR_KEY = 'shared_photo_author_v1';
+    const TOKEN_KEY = 'shared_photo_session_v2';
+    // セッショントークンはlocalStorageに永続保存。タブやブラウザを閉じても保持し、
+    // アカウント切替・ログアウト・アカウント削除・管理者による停止時のみ破棄される。
+    function savePersistentSession(token) { localStorage.setItem(TOKEN_KEY, token); }
+    function clearPersistentSession() { localStorage.removeItem(TOKEN_KEY); }
+    let session = null;
+    let currentEditPhoto = null;
+    let editorMode = 'pen';
+    let drawing = false;
+    let undoStack = [];
+
+    function updateGasVersion(data) {
+      const versionEl = document.getElementById('gasVersion');
+      if (data && Number.isFinite(Number(data.version))) {
+        versionEl.textContent = 'バージョン: ' + Number(data.version);
+        versionEl.title = '接続先GAS APIのバージョン';
+      } else {
+        versionEl.textContent = 'バージョン: 未確認';
+        versionEl.title = 'GASが旧版の可能性があります。最新版を再デプロイしてください。';
+      }
+    }
+    async function apiPost(payload) {
+      const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      updateGasVersion(data);
+      return data;
+    }
+    async function apiGet() {
+      const token = localStorage.getItem(TOKEN_KEY) || '';
+      const res = await fetch(GAS_URL + (token ? '?token=' + encodeURIComponent(token) : ''));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      updateGasVersion(data);
+      return data;
+    }
+    function setAuthVisible(visible) {
+      document.getElementById('authScreen').style.display = visible ? 'flex' : 'none';
+      document.querySelector('main').style.display = visible ? 'none' : '';
+    }
+    function updateAccountMenu() {
+      const admin = session && session.role === 'admin';
+      document.getElementById('accountMeta').textContent = session ? (session.username + (admin ? ' ・ Admin' : ' ・ ユーザー')) : '未ログイン';
+      document.getElementById('deleteAccountButton').disabled = !session || admin;
+      document.getElementById('deleteAccountButton').style.opacity = (!session || admin) ? '.4' : '1';
+      document.getElementById('deleteAccountButton').title = admin ? 'Adminアカウントは削除できません' : '';
+      document.getElementById('switchAccount').disabled = !session;
+      document.getElementById('logoutButton').disabled = !session;
+    }
+    function hideStartup() { document.getElementById('startupScreen').classList.add('hidden'); }
+    async function authenticate(action) {
+      const username = document.getElementById('authUsername').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const error = document.getElementById('authError');
+      error.textContent = '';
+      if (!username || !password) { error.textContent = 'ユーザー名とパスワードを入力してください。'; return; }
+      setNetworkStatus(action === 'login' ? 'ログイン中...' : 'アカウントを登録中...');
+      try {
+        const result = await apiPost({ action, username, password });
+        if (!result.ok) throw new Error(result.error || '認証に失敗しました');
+        savePersistentSession(result.token);
+        session = { username: result.username, role: result.role };
+        setAuthVisible(false); updateAccountMenu(); document.getElementById('photographer').value = result.username;
+        localStorage.setItem(AUTHOR_KEY, result.username);
+        document.getElementById('accountMenu').classList.remove('open');
+        await loadGallery(); clearNetworkStatus(250);
+      } catch (err) {
+        const message = String(err.message || err);
+        error.textContent = message.indexOf('画像がありません') >= 0
+          ? '接続先GASが旧バージョンです。最新版のGASコードを保存し、「新しいデプロイ」で更新してください。ログイン・新規登録に画像は必要ありません。'
+          : message;
+        setNetworkStatus('認証に失敗しました', 'error'); clearNetworkStatus(3500);
+      }
+    }
+
+    const authorInput = document.getElementById('photographer');
+    const cameraInput = document.getElementById('camera');
+    const queueEl = document.getElementById('queue');
+    const sendBtn = document.getElementById('send');
+    const statusEl = document.getElementById('status');
+    const galleryEl = document.getElementById('gallery');
+    const tabsEl = document.getElementById('photographerTabs');
+    const storageInfoEl = document.getElementById('storageInfo');
+    const networkStatusEl = document.getElementById('networkStatus');
+    const networkStatusTextEl = document.getElementById('networkStatusText');
+    let networkStatusTimer = null;
+
+    function setNetworkStatus(message, type) {
+      window.clearTimeout(networkStatusTimer);
+      networkStatusEl.className = 'network-status visible' + (type === 'error' ? ' error' : '');
+      networkStatusTextEl.textContent = message;
+    }
+    function clearNetworkStatus(delay) {
+      window.clearTimeout(networkStatusTimer);
+      networkStatusTimer = window.setTimeout(() => {
+        networkStatusEl.classList.remove('visible', 'error');
+      }, delay || 250);
+    }
+
+    let queuedImages = [];
+    let allPhotos = [];
+    let selectedPhotographer = 'ALL';
+
+    const savedAuthor = localStorage.getItem(AUTHOR_KEY) || '';
+    authorInput.value = savedAuthor;
+
+    document.getElementById('saveAuthor').addEventListener('click', () => {
+      const name = authorInput.value.trim();
+      if (!name) {
+        statusEl.textContent = '撮影者名を入力してください。';
+        return;
+      }
+      localStorage.setItem(AUTHOR_KEY, name);
+      statusEl.textContent = `撮影者「${name}」を登録しました。`;
+      renderTabs();
+      renderGallery();
+    });
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function updateSendButton() {
+      sendBtn.textContent = `まとめて保存（${queuedImages.length}枚）`;
+    }
+
+    function resizeToBase64(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSide = 1280;
+            let { width, height } = img;
+            if (width > height && width > maxSide) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else if (height >= width && height > maxSide) {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    cameraInput.addEventListener('change', async () => {
+      const files = Array.from(cameraInput.files || []);
+      for (const file of files) {
+        const base64 = await resizeToBase64(file);
+        queuedImages.push(base64);
+      }
+      renderQueue();
+      cameraInput.value = '';
+    });
+
+    function renderQueue() {
+      queueEl.innerHTML = '';
+      queuedImages.forEach((src) => {
+        const img = document.createElement('img');
+        img.src = src;
+        queueEl.appendChild(img);
+      });
+      updateSendButton();
+    }
+
+    document.getElementById('clearQueue').addEventListener('click', () => {
+      queuedImages = [];
+      renderQueue();
+    });
+
+    sendBtn.addEventListener('click', async () => {
+      const author = authorInput.value.trim();
+      if (!author) {
+        statusEl.textContent = '先に撮影者名を入力・登録してください。';
+        return;
+      }
+      if (queuedImages.length === 0) {
+        statusEl.textContent = '保存する画像を1枚以上選んでください。';
+        return;
+      }
+      localStorage.setItem(AUTHOR_KEY, author);
+      statusEl.textContent = `${queuedImages.length}枚を保存中...`;
+      setNetworkStatus('アップロード中... サーバーと通信しています');
+
+      try {
+        const result = await apiPost({
+          action: 'upload', token: localStorage.getItem(TOKEN_KEY),
+          photographer: author, memo: document.getElementById('memo').value,
+          images: queuedImages.map((imageBase64) => ({ imageBase64 }))
+        });
+        if (result.ok) {
+          statusEl.textContent = `${result.count}枚の保存が完了しました。`;
+          clearNetworkStatus(300);
+          queuedImages = [];
+          renderQueue();
+          await loadGallery();
+        } else {
+          statusEl.textContent = `保存失敗: ${result.error}`;
+          setNetworkStatus('アップロードに失敗しました', 'error');
+          clearNetworkStatus(3500);
+        }
+      } catch (err) {
+        statusEl.textContent = `通信エラー: ${err.message}`;
+        setNetworkStatus('通信エラーが発生しました', 'error');
+        clearNetworkStatus(4000);
+      }
+    });
+
+    function renderTabs() {
+      const authors = new Set(allPhotos.map((p) => p.photographer).filter(Boolean));
+      const registered = localStorage.getItem(AUTHOR_KEY);
+      if (registered) authors.add(registered);
+
+      const list = ['ALL', ...Array.from(authors)];
+      tabsEl.innerHTML = '';
+      list.forEach((author) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tab ${selectedPhotographer === author ? 'active' : ''}`;
+        btn.textContent = author === 'ALL' ? 'すべて' : author;
+        btn.addEventListener('click', () => {
+          selectedPhotographer = author;
+          renderTabs();
+          renderGallery();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderGallery() {
+      const filtered = selectedPhotographer === 'ALL' ? allPhotos :
+        allPhotos.filter((p) => p.photographer === selectedPhotographer);
+      const groups = new Map();
+      filtered.forEach((p) => {
+        const key = p.dateKey || '日付不明';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(p);
+      });
+      galleryEl.innerHTML = '';
+      if (groups.size === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'card empty-state';
+        empty.textContent = '表示できる写真がありません。';
+        galleryEl.appendChild(empty);
+        return;
+      }
+      groups.forEach((items, dateKey) => {
+        const section = document.createElement('section');
+        section.className = 'date-group';
+        const heading = document.createElement('h2');
+        heading.className = 'date-heading';
+        const dateLabel = document.createElement('span');
+        dateLabel.textContent = dateKey;
+        const countLabel = document.createElement('span');
+        countLabel.textContent = `${items.length}枚`;
+        heading.append(dateLabel, countLabel);
+        section.appendChild(heading);
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+        items.forEach((item) => {
+          const imgSrc = item.base64Data || item.url;
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.tabIndex = 0;
+          tile.setAttribute('role', 'button');
+          const alt = item.memo || item.photographer || '共有写真';
+          tile.setAttribute('aria-label', `${alt}を拡大`);
+          const img = document.createElement('img');
+          img.src = imgSrc;
+          img.alt = alt;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          const tools = document.createElement('div');
+          tools.className = 'tile-tools';
+          if (session && (session.role === 'admin' || session.username === item.photographer)) {
+            const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.textContent = '編集';
+            editBtn.addEventListener('click', (event) => { event.stopPropagation(); openEditor(item, imgSrc); });
+            const deleteBtn = document.createElement('button'); deleteBtn.type = 'button'; deleteBtn.textContent = '削除';
+            deleteBtn.addEventListener('click', async (event) => {
+              event.stopPropagation();
+              if (!confirm('この写真を削除しますか？')) return;
+              try {
+                setNetworkStatus('写真を削除中...');
+                const result = await apiPost({ action: 'delete_photo', token: localStorage.getItem(TOKEN_KEY), rowNumber: item.rowNumber });
+                if (!result.ok) throw new Error(result.error || '削除に失敗しました');
+                allPhotos = allPhotos.filter((photo) => photo.rowNumber !== item.rowNumber);
+                renderTabs(); renderGallery(); clearNetworkStatus(250);
+              } catch (err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3000); }
+            });
+            tools.append(editBtn, deleteBtn);
+          }
+          const meta = document.createElement('div');
+          meta.className = 'tile-meta';
+          meta.textContent = `${item.photographer || '撮影者不明'} ・ ${formatBytes(item.bytes || 0)}`;
+          tile.append(img, tools, meta);
+          const open = () => showLightbox(imgSrc, alt);
+          tile.addEventListener('click', open);
+          tile.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              open();
+            }
+          });
+          grid.appendChild(tile);
+        });
+        section.appendChild(grid);
+        galleryEl.appendChild(section);
+      });
+    }
+
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+    const lightboxClose = document.getElementById('lightboxClose');
+    function showLightbox(src, alt) {
+      lightboxImage.src = src;
+      lightboxImage.alt = alt || '拡大写真';
+      lightbox.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      lightboxClose.focus();
+    }
+    function hideLightbox() {
+      lightbox.classList.remove('open');
+      lightboxImage.removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+    lightboxClose.addEventListener('click', hideLightbox);
+    lightbox.addEventListener('click', (event) => {
+      if (event.target === lightbox) hideLightbox();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && lightbox.classList.contains('open')) hideLightbox();
+    });
+
+    function renderNotices(notices) {
+      const section = document.getElementById('noticeSection');
+      const list = document.getElementById('noticeList');
+      list.innerHTML = '';
+      if (!notices || !notices.length) { section.style.display = 'none'; return; }
+      section.style.display = '';
+      notices.forEach(notice => {
+        const item = document.createElement('article'); item.className = 'notice-item';
+        const title = document.createElement('strong'); title.textContent = notice.title || 'お知らせ';
+        const body = document.createElement('p'); body.textContent = notice.body || '';
+        const meta = document.createElement('small'); meta.textContent = (notice.createdAt || '') + ' ・ ' + (notice.author || '');
+        item.append(title, body, meta); list.appendChild(item);
+      });
+    }
+    function renderAdminUsers(users) {
+      const root = document.getElementById('adminUsers'); root.innerHTML = '';
+      if (!users || !users.length) { root.textContent = '登録ユーザーはいません。'; return; }
+      users.forEach(user => {
+        const row = document.createElement('div'); row.className = 'admin-user-row';
+        const info = document.createElement('div');
+        const name = document.createElement('strong'); name.textContent = user.username;
+        const status = document.createElement('div'); status.className = 'admin-status';
+        status.textContent = (user.status === 'suspended' ? '停止中' : '利用可能') + (user.createdAt ? ' ・ 登録: ' + user.createdAt : '');
+        info.append(name, status);
+        const actions = document.createElement('div'); actions.className = 'admin-user-actions';
+        const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'secondary';
+        toggle.textContent = user.status === 'suspended' ? '利用再開' : '利用停止';
+        toggle.addEventListener('click', async () => {
+          const next = user.status === 'suspended' ? 'active' : 'suspended';
+          if (!confirm(user.username + ' を' + (next === 'suspended' ? '利用停止' : '利用再開') + 'しますか？')) return;
+          try {
+            setNetworkStatus('ユーザー状態を更新中...');
+            const result = await apiPost({ action: 'set_user_status', token: localStorage.getItem(TOKEN_KEY), username: user.username, status: next });
+            if (!result.ok) throw new Error(result.error || '更新に失敗しました');
+            await loadGallery();
+          } catch (err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
+        });
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'danger';
+        del.textContent = '削除';
+        del.addEventListener('click', async () => {
+          if (!confirm(user.username + ' のアカウントを完全に削除しますか？')) return;
+          try {
+            setNetworkStatus('アカウントを削除中...');
+            const result = await apiPost({ action: 'delete_user', token: localStorage.getItem(TOKEN_KEY), username: user.username });
+            if (!result.ok) throw new Error(result.error || '削除に失敗しました');
+            await loadGallery();
+          } catch (err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
+        });
+        actions.append(toggle, del); row.append(info, actions); root.appendChild(row);
+      });
+    }
+    document.getElementById('postNotice').addEventListener('click', async () => {
+      const title = document.getElementById('noticeTitle').value.trim();
+      const body = document.getElementById('noticeBody').value.trim();
+      try {
+        setNetworkStatus('お知らせを公開中...');
+        const result = await apiPost({ action: 'post_notice', token: localStorage.getItem(TOKEN_KEY), title, body });
+        if (!result.ok) throw new Error(result.error || '投稿に失敗しました');
+        document.getElementById('noticeTitle').value = ''; document.getElementById('noticeBody').value = '';
+        await loadGallery();
+      } catch (err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
+    });
+    document.getElementById('loadRawSheet').addEventListener('click', async () => {
+      try {
+        setNetworkStatus('スプレッドシート原文を取得中...');
+        const result = await apiPost({ action: 'get_sheet_raw', token: localStorage.getItem(TOKEN_KEY) });
+        if (!result.ok) throw new Error(result.error || '取得に失敗しました');
+        document.getElementById('rawSheetText').value = result.rawText || '';
+        document.getElementById('rawSheetInfo').textContent =
+          '表示: ' + result.shownRows + '行 × ' + result.shownColumns + '列（全体: ' + result.rowCount + '行 × ' + result.columnCount + '列）。' + (result.note || '');
+        clearNetworkStatus(300);
+      } catch (err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3500); }
+    });
+
+    async function loadGallery() {
+      setNetworkStatus('ダウンロード中... 写真一覧を取得しています');
+      try {
+        const data = await apiGet();
+        if (!data.ok) throw new Error(data.error || '読み込みに失敗しました');
+        if (!data.authenticated) {
+          session = null; clearPersistentSession();
+          allPhotos = []; renderTabs(); renderGallery(); setAuthVisible(true); updateAccountMenu();
+          document.getElementById('adminPanel').style.display = 'none'; renderNotices([]);
+          hideStartup(); clearNetworkStatus(250); return;
+        }
+        session = { username: data.username, role: data.role };
+        setAuthVisible(false); updateAccountMenu();
+        renderNotices(data.notices || []);
+        const isAdmin = session.role === 'admin';
+        document.getElementById('adminPanel').style.display = isAdmin ? '' : 'none';
+        if (isAdmin) renderAdminUsers(data.users || []);
+        allPhotos = data.photos || [];
+        storageInfoEl.textContent = `使用容量: ${formatBytes(data.totalBytes || 0)}（${allPhotos.length}枚）`;
+        if (session.role !== 'admin') {
+          authorInput.value = session.username;
+          authorInput.readOnly = true;
+          document.getElementById('saveAuthor').style.display = 'none';
+        } else {
+          authorInput.readOnly = false;
+          document.getElementById('saveAuthor').style.display = '';
+        }
+        renderTabs(); renderGallery(); hideStartup(); clearNetworkStatus(300);
+      } catch (err) {
+        hideStartup(); setAuthVisible(true);
+        document.getElementById('authError').textContent = 'サーバーに接続できません: ' + err.message;
+        setNetworkStatus('ダウンロードに失敗しました', 'error'); clearNetworkStatus(4000);
+      }
+    }
+
+    document.getElementById('accountTrigger').addEventListener('click', () => {
+      const menu = document.getElementById('accountMenu');
+      menu.classList.toggle('open');
+      document.getElementById('accountTrigger').setAttribute('aria-expanded', menu.classList.contains('open') ? 'true' : 'false');
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.account-wrap')) document.getElementById('accountMenu').classList.remove('open');
+    });
+    document.getElementById('loginButton').addEventListener('click', () => authenticate('login'));
+    document.getElementById('registerButton').addEventListener('click', () => authenticate('register'));
+    document.getElementById('authPassword').addEventListener('keydown', (event) => { if (event.key === 'Enter') authenticate('login'); });
+
+    async function endSession(deleteAccount) {
+      if (!session) return;
+      const admin = session.role === 'admin';
+      if (deleteAccount) {
+        if (admin) return;
+        if (!confirm('アカウントを削除します。この操作は取り消せません。続行しますか？')) return;
+      }
+      try {
+        setNetworkStatus(deleteAccount ? 'アカウントを削除中...' : 'ログアウト中...');
+        const result = await apiPost({ action: deleteAccount ? 'delete_account' : 'logout', token: localStorage.getItem(TOKEN_KEY) });
+        if (!result.ok) throw new Error(result.error || '処理に失敗しました');
+        clearPersistentSession(); session = null; allPhotos = [];
+        document.getElementById('accountMenu').classList.remove('open');
+        setAuthVisible(true); updateAccountMenu(); renderTabs(); renderGallery();
+        document.getElementById('authTitle').textContent = deleteAccount ? 'アカウント削除完了' : 'ログイン';
+        document.getElementById('authError').textContent = deleteAccount ? 'アカウントを削除しました。' : '';
+        clearNetworkStatus(250);
+      } catch (err) { setNetworkStatus(err.message, 'error'); clearNetworkStatus(3000); }
+    }
+    document.getElementById('logoutButton').addEventListener('click', () => endSession(false));
+    document.getElementById('switchAccount').addEventListener('click', async () => {
+      if (!session) return;
+      await endSession(false);
+      document.getElementById('authTitle').textContent = 'アカウント切り替え';
+      document.getElementById('authUsername').value = '';
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authError').textContent = '切り替えるアカウントでログインしてください。';
+    });
+    document.getElementById('deleteAccountButton').addEventListener('click', () => endSession(true));
+
+    const editor = document.getElementById('editor');
+    const editCanvas = document.getElementById('editCanvas');
+    const editCtx = editCanvas.getContext('2d');
+    function pushUndo() {
+      if (undoStack.length >= 8) undoStack.shift();
+      undoStack.push(editCtx.getImageData(0, 0, editCanvas.width, editCanvas.height));
+    }
+    function openEditor(item, src) {
+      currentEditPhoto = item; undoStack = [];
+      const image = new Image();
+      image.onload = () => {
+        const max = 1800, scale = Math.min(1, max / Math.max(image.width, image.height));
+        editCanvas.width = Math.round(image.width * scale);
+        editCanvas.height = Math.round(image.height * scale);
+        editCtx.drawImage(image, 0, 0, editCanvas.width, editCanvas.height);
+        undoStack = []; pushUndo(); editor.classList.add('open');
+      };
+      image.src = src;
+    }
+    function canvasPoint(event) {
+      const rect = editCanvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) * editCanvas.width / rect.width, y: (event.clientY - rect.top) * editCanvas.height / rect.height };
+    }
+    editCanvas.addEventListener('pointerdown', (event) => {
+      if (!currentEditPhoto) return;
+      const pt = canvasPoint(event);
+      if (editorMode === 'text') {
+        const value = document.getElementById('editorText').value.trim();
+        if (!value) { alert('入力する文字を入力してください。'); return; }
+        pushUndo();
+        const size = Math.max(16, Number(document.getElementById('editorSize').value) * 6);
+        editCtx.font = 'bold ' + size + 'px sans-serif';
+        editCtx.fillStyle = document.getElementById('editorColor').value;
+        editCtx.fillText(value, pt.x, pt.y);
+        return;
+      }
+      drawing = true; editCanvas.setPointerCapture(event.pointerId); pushUndo();
+      editCtx.beginPath(); editCtx.moveTo(pt.x, pt.y);
+      editCtx.strokeStyle = document.getElementById('editorColor').value;
+      editCtx.lineWidth = Number(document.getElementById('editorSize').value) * editCanvas.width / editCanvas.getBoundingClientRect().width;
+      editCtx.lineCap = 'round'; editCtx.lineJoin = 'round';
+    });
+    editCanvas.addEventListener('pointermove', (event) => {
+      if (!drawing) return;
+      const pt = canvasPoint(event); editCtx.lineTo(pt.x, pt.y); editCtx.stroke();
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(type => editCanvas.addEventListener(type, () => { drawing = false; }));
+    document.getElementById('penTool').addEventListener('click', () => { editorMode = 'pen'; });
+    document.getElementById('textTool').addEventListener('click', () => { editorMode = 'text'; });
+    document.getElementById('undoEdit').addEventListener('click', () => {
+      if (undoStack.length > 1) { undoStack.pop(); editCtx.putImageData(undoStack[undoStack.length - 1], 0, 0); }
+    });
+    document.getElementById('closeEditor').addEventListener('click', () => { editor.classList.remove('open'); currentEditPhoto = null; });
+    document.getElementById('saveEdit').addEventListener('click', async () => {
+      if (!currentEditPhoto) return;
+      try {
+        setNetworkStatus('加工した写真をアップロード中...');
+        const result = await apiPost({
+          action: 'update_photo', token: localStorage.getItem(TOKEN_KEY),
+          rowNumber: currentEditPhoto.rowNumber, imageBase64: editCanvas.toDataURL('image/jpeg', .86)
+        });
+        if (!result.ok) throw new Error(result.error || '保存に失敗しました');
+        editor.classList.remove('open'); currentEditPhoto = null;
+        await loadGallery(); clearNetworkStatus(250);
+      } catch (err) { setNetworkStatus('編集の保存に失敗しました: ' + err.message, 'error'); clearNetworkStatus(4000); }
+    });
+
+    document.getElementById('reload').addEventListener('click', loadGallery);
+    renderTabs();
+    updateAccountMenu();
+    updateGasVersion(null);
+    loadGallery();
+  </script>
+</body>
+</html>

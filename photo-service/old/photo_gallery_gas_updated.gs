@@ -1,0 +1,458 @@
+const SHEET_NAME = 'シート1';
+const USERS_SHEET = 'users';
+const NOTICES_SHEET = 'notices';
+const CHUNK_SIZE = 45000;
+
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = 'admin';
+const ADMIN_TOKEN_PROP_KEY = 'ADMIN_PERSISTENT_SESSION_TOKEN';
+
+function splitBase64Chunks_(base64Data) {
+  const chunks = [];
+  for (let i = 0; i < base64Data.length; i += CHUNK_SIZE) {
+    chunks.push(base64Data.slice(i, i + CHUNK_SIZE));
+  }
+  return chunks;
+}
+
+function estimateBase64Bytes_(base64Pure) {
+  const padding = (base64Pure.match(/=+$/) || [''])[0].length;
+  return Math.max(0, Math.floor((base64Pure.length * 3) / 4) - padding);
+}
+
+function sha256Hex_(text) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);
+  return bytes.map((b) => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+}
+
+function getOrCreateSheet_(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    if (headers && headers.length) {
+      sheet.appendRow(headers);
+    }
+  }
+  return sheet;
+}
+
+function getAdminPersistentToken_() {
+  const props = PropertiesService.getScriptProperties();
+  let token = props.getProperty(ADMIN_TOKEN_PROP_KEY);
+  if (!token) {
+    token = Utilities.getUuid();
+    props.setProperty(ADMIN_TOKEN_PROP_KEY, token);
+  }
+  return token;
+}
+
+function verifySessionToken_(token) {
+  if (!token) return null;
+
+  const adminToken = PropertiesService.getScriptProperties().getProperty(ADMIN_TOKEN_PROP_KEY);
+  if (adminToken && token === adminToken) {
+    return { username: ADMIN_USER, role: 'admin' };
+  }
+
+  const usersSheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+  const lastRow = usersSheet.getLastRow();
+  if (lastRow >= 2) {
+    const rows = usersSheet.getRange(2, 1, lastRow - 1, 5).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const [uName, , , , uToken] = rows[i];
+      if (uName && String(uToken) === token) {
+        return { username: String(uName), role: 'user', rowNumber: i + 2 };
+      }
+    }
+  }
+  return null;
+}
+
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getUsersSummary_() {
+  const sheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+  const lastRow = sheet.getLastRow();
+  const users = [];
+  if (lastRow >= 2) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 4).getValues();
+    rows.forEach((r) => {
+      if (!r[0]) return;
+      users.push({
+        username: String(r[0]),
+        createdAt: r[3] instanceof Date ? Utilities.formatDate(r[3], 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : String(r[3] || '')
+      });
+    });
+  }
+  return users;
+}
+
+function getNotices_() {
+  const sheet = getOrCreateSheet_(NOTICES_SHEET, ['id', 'title', 'body', 'createdAt', 'author']);
+  const lastRow = sheet.getLastRow();
+  const notices = [];
+  if (lastRow >= 2) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+    rows.forEach((r) => {
+      if (!r[0]) return;
+      notices.push({
+        id: String(r[0]),
+        title: String(r[1] || ''),
+        body: String(r[2] || ''),
+        createdAt: r[3] instanceof Date ? Utilities.formatDate(r[3], 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : String(r[3] || ''),
+        author: String(r[4] || ADMIN_USER)
+      });
+    });
+  }
+  notices.reverse();
+  return notices;
+}
+
+function loadPhotosData_(session) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const photos = [];
+  let totalBytes = 0;
+  const userStatsMap = new Map();
+  const dateStatsMap = new Map();
+
+  if (sheet && sheet.getLastRow() >= 2) {
+    const lastRow = sheet.getLastRow();
+    const colCount = Math.max(sheet.getLastColumn(), 7);
+    const rows = sheet.getRange(2, 1, lastRow - 1, colCount).getValues();
+
+    rows.forEach((row, idx) => {
+      const [createdAt, dateKey, photographer, memo, url, fileId, bytes, ...chunkCols] = row;
+      const base64Chunks = chunkCols.filter((c) => typeof c === 'string' && c.length > 0);
+      const joinedBase64 = base64Chunks.join('');
+      if (!url && !joinedBase64) return;
+
+      const authorName = String(photographer || '未登録');
+      const dKey = String(dateKey || '日付不明');
+      const sizeBytes = Number(bytes) || 0;
+
+      totalBytes += sizeBytes;
+
+      if (!userStatsMap.has(authorName)) {
+        userStatsMap.set(authorName, { username: authorName, count: 0, bytes: 0, chunkCount: 0 });
+      }
+      const uStat = userStatsMap.get(authorName);
+      uStat.count += 1;
+      uStat.bytes += sizeBytes;
+      uStat.chunkCount += base64Chunks.length;
+
+      if (!dateStatsMap.has(dKey)) {
+        dateStatsMap.set(dKey, { dateKey: dKey, count: 0, bytes: 0 });
+      }
+      const dStat = dateStatsMap.get(dKey);
+      dStat.count += 1;
+      dStat.bytes += sizeBytes;
+
+      if (!session) return;
+      if (session.role !== 'admin' && authorName !== session.username) return;
+
+      photos.push({
+        rowNumber: idx + 2,
+        createdAt: createdAt instanceof Date ? Utilities.formatDate(createdAt, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') : String(createdAt),
+        dateKey: dKey,
+        photographer: authorName,
+        memo: String(memo || ''),
+        url: String(url || ''),
+        fileId: String(fileId || ''),
+        bytes: sizeBytes,
+        chunkCount: base64Chunks.length,
+        base64Data: joinedBase64
+      });
+    });
+  }
+
+  photos.reverse();
+
+  return {
+    totalBytes: totalBytes,
+    photos: photos,
+    userStats: Array.from(userStatsMap.values()),
+    dateStats: Array.from(dateStatsMap.values()).sort((a, b) => (a.dateKey < b.dateKey ? 1 : -1))
+  };
+}
+
+function doGet(e) {
+  try {
+    const token = (e && e.parameter && e.parameter.token) || '';
+    const session = verifySessionToken_(token);
+    const notices = getNotices_();
+
+    if (!session) {
+      return jsonResponse_({
+        ok: true,
+        authenticated: false,
+        notices: notices,
+        photos: [],
+        totalBytes: 0,
+        userStats: [],
+        dateStats: [],
+        users: []
+      });
+    }
+
+    const photoData = loadPhotosData_(session);
+    const users = session.role === 'admin' ? getUsersSummary_() : [];
+
+    return jsonResponse_({
+      ok: true,
+      authenticated: true,
+      role: session.role,
+      username: session.username,
+      notices: notices,
+      totalBytes: photoData.totalBytes,
+      photos: photoData.photos,
+      userStats: photoData.userStats,
+      dateStats: photoData.dateStats,
+      users: users
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents || '{}');
+    const action = data.action || 'upload';
+
+    // 1. アカウント登録（初回登録・パスワード付き・永続トークン発行）
+    if (action === 'register') {
+      const username = String(data.username || '').trim();
+      const password = String(data.password || '');
+      if (!username || !password) {
+        return jsonResponse_({ ok: false, error: 'ユーザー名とパスワードを入力してください' });
+      }
+      if (username.toLowerCase() === ADMIN_USER) {
+        return jsonResponse_({ ok: false, error: 'このユーザー名は登録できません' });
+      }
+
+      const usersSheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+      const lastRow = usersSheet.getLastRow();
+      if (lastRow >= 2) {
+        const existing = usersSheet.getRange(2, 1, lastRow - 1, 1).getValues().flat();
+        if (existing.some((u) => String(u) === username)) {
+          return jsonResponse_({ ok: false, error: 'すでに登録されているユーザー名です' });
+        }
+      }
+
+      const salt = Utilities.getUuid();
+      const hash = sha256Hex_(salt + ':' + password);
+      const token = Utilities.getUuid();
+      usersSheet.appendRow([username, hash, salt, new Date(), token]);
+
+      return jsonResponse_({ ok: true, token: token, role: 'user', username: username });
+    }
+
+    // 2. ログイン（管理者 admin/admin または 撮影者アカウント・永続トークン発行）
+    if (action === 'login') {
+      const username = String(data.username || '').trim();
+      const password = String(data.password || '');
+
+      if (username === ADMIN_USER && password === ADMIN_PASS) {
+        const token = getAdminPersistentToken_();
+        return jsonResponse_({ ok: true, token: token, role: 'admin', username: ADMIN_USER });
+      }
+
+      const usersSheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+      const lastRow = usersSheet.getLastRow();
+      if (lastRow >= 2) {
+        const rows = usersSheet.getRange(2, 1, lastRow - 1, 5).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          const [uName, uHash, uSalt, , uToken] = rows[i];
+          if (String(uName) === username) {
+            const checkHash = sha256Hex_(String(uSalt) + ':' + password);
+            if (checkHash === String(uHash)) {
+              const token = String(uToken || Utilities.getUuid());
+              if (!uToken) {
+                usersSheet.getRange(i + 2, 5).setValue(token);
+              }
+              return jsonResponse_({ ok: true, token: token, role: 'user', username: username });
+            }
+          }
+        }
+      }
+      return jsonResponse_({ ok: false, error: 'ユーザー名またはパスワードが正しくありません' });
+    }
+
+    // 3. 自分のアカウント削除（自動ログインも解除）
+    if (action === 'delete_account') {
+      const session = verifySessionToken_(data.token);
+      if (!session) {
+        return jsonResponse_({ ok: false, error: 'ログインが必要です' });
+      }
+      if (session.role === 'admin') {
+        return jsonResponse_({ ok: false, error: '管理者アカウントは削除できません' });
+      }
+      const usersSheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+      const lastRow = usersSheet.getLastRow();
+      if (lastRow >= 2) {
+        const rows = usersSheet.getRange(2, 1, lastRow - 1, 1).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          if (String(rows[i][0]) === session.username) {
+            usersSheet.deleteRow(i + 2);
+            return jsonResponse_({ ok: true });
+          }
+        }
+      }
+      return jsonResponse_({ ok: false, error: 'アカウントが見つかりません' });
+    }
+
+    // 4. 管理者機能：ユーザー削除
+    if (action === 'delete_user') {
+      const session = verifySessionToken_(data.token);
+      if (!session || session.role !== 'admin') {
+        return jsonResponse_({ ok: false, error: '管理者権限が必要です' });
+      }
+      const targetUser = String(data.username || '').trim();
+      const usersSheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+      const lastRow = usersSheet.getLastRow();
+      if (lastRow >= 2) {
+        const rows = usersSheet.getRange(2, 1, lastRow - 1, 1).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          if (String(rows[i][0]) === targetUser) {
+            usersSheet.deleteRow(i + 2);
+            return jsonResponse_({ ok: true });
+          }
+        }
+      }
+      return jsonResponse_({ ok: false, error: '対象のユーザーが見つかりません' });
+    }
+
+    // 5. 管理者機能：お知らせ投稿
+    if (action === 'post_notice') {
+      const session = verifySessionToken_(data.token);
+      if (!session || session.role !== 'admin') {
+        return jsonResponse_({ ok: false, error: '管理者権限が必要です' });
+      }
+      const title = String(data.title || '').trim();
+      const body = String(data.body || '').trim();
+      if (!title || !body) {
+        return jsonResponse_({ ok: false, error: 'お知らせのタイトルと本文を入力してください' });
+      }
+      const noticesSheet = getOrCreateSheet_(NOTICES_SHEET, ['id', 'title', 'body', 'createdAt', 'author']);
+      const id = Utilities.getUuid();
+      noticesSheet.appendRow([id, title, body, new Date(), session.username]);
+      return jsonResponse_({ ok: true, id: id });
+    }
+
+    // 6. 管理者機能：写真削除
+    if (action === 'delete_photo') {
+      const session = verifySessionToken_(data.token);
+      if (!session) return jsonResponse_({ ok: false, error: 'ログインが必要です' });
+      const rowNumber = Number(data.rowNumber || 0);
+      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+      if (!sheet || rowNumber < 2 || rowNumber > sheet.getLastRow()) {
+        return jsonResponse_({ ok: false, error: '対象の行が見つかりません' });
+      }
+      const owner = String(sheet.getRange(rowNumber, 3).getValue() || '');
+      if (session.role !== 'admin' && owner !== session.username) {
+        return jsonResponse_({ ok: false, error: 'この写真を削除する権限がありません' });
+      }
+      sheet.deleteRow(rowNumber);
+      return jsonResponse_({ ok: true });
+    }
+
+    // 7. ログアウト（ユーザーは自分のトークンを失効、Adminは管理者トークンを再発行）
+    if (action === 'logout') {
+      const session = verifySessionToken_(data.token);
+      if (!session) return jsonResponse_({ ok: true });
+      if (session.role === 'admin') {
+        PropertiesService.getScriptProperties().setProperty(ADMIN_TOKEN_PROP_KEY, Utilities.getUuid());
+        return jsonResponse_({ ok: true });
+      }
+      const usersSheet = getOrCreateSheet_(USERS_SHEET, ['username', 'passwordHash', 'salt', 'createdAt', 'sessionToken']);
+      if (session.rowNumber && session.rowNumber <= usersSheet.getLastRow()) {
+        usersSheet.getRange(session.rowNumber, 5).setValue('');
+      }
+      return jsonResponse_({ ok: true });
+    }
+
+    // 8. 写真の編集・差し替え（本人またはAdmin）
+    if (action === 'update_photo') {
+      const session = verifySessionToken_(data.token);
+      if (!session) return jsonResponse_({ ok: false, error: 'ログインが必要です' });
+      const rowNumber = Number(data.rowNumber || 0);
+      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+      if (!sheet || rowNumber < 2 || rowNumber > sheet.getLastRow()) {
+        return jsonResponse_({ ok: false, error: '対象の写真が見つかりません' });
+      }
+      const owner = String(sheet.getRange(rowNumber, 3).getValue() || '');
+      if (session.role !== 'admin' && owner !== session.username) {
+        return jsonResponse_({ ok: false, error: 'この写真を編集する権限がありません' });
+      }
+      const base64Data = String(data.imageBase64 || '');
+      const match = base64Data.match(/^data:(image\/\w+);base64,(.+)$/);
+      if (!match) return jsonResponse_({ ok: false, error: '編集後の画像データが不正です' });
+      const chunks = splitBase64Chunks_(base64Data);
+      const sizeBytes = estimateBase64Bytes_(match[2]);
+      const oldLastCol = sheet.getLastColumn();
+      if (oldLastCol >= 8) sheet.getRange(rowNumber, 8, 1, oldLastCol - 7).clearContent();
+      sheet.getRange(rowNumber, 5).setValue('');
+      sheet.getRange(rowNumber, 6).setValue('');
+      sheet.getRange(rowNumber, 7).setValue(sizeBytes);
+      if (chunks.length) sheet.getRange(rowNumber, 8, 1, chunks.length).setValues([chunks]);
+      if (data.memo !== undefined) sheet.getRange(rowNumber, 4).setValue(String(data.memo || ''));
+      return jsonResponse_({ ok: true, bytes: sizeBytes, chunkCount: chunks.length });
+    }
+
+    // 9. 写真アップロード
+    const session = verifySessionToken_(data.token);
+    if (!session) {
+      return jsonResponse_({ ok: false, error: 'ログインが必要です' });
+    }
+
+    const photographer = session.role === 'admin'
+      ? (String(data.photographer || ADMIN_USER).trim() || ADMIN_USER)
+      : session.username;
+    const memo = String(data.memo || '');
+    const images = Array.isArray(data.images) ? data.images : [];
+
+    if (images.length === 0) {
+      return jsonResponse_({ ok: false, error: '画像がありません' });
+    }
+
+    const sheet = getOrCreateSheet_(SHEET_NAME, ['日時', '撮影日', '撮影者', 'メモ', 'URL', 'ファイルID', '容量Bytes']);
+    const saved = [];
+
+    images.forEach((imgItem, idx) => {
+      const base64Data = (imgItem && imgItem.imageBase64) || '';
+      const match = base64Data.match(/^data:(image\/\w+);base64,(.+)$/);
+      if (!match) return;
+
+      const base64Pure = match[2];
+      const sizeBytes = estimateBase64Bytes_(base64Pure);
+      const now = new Date();
+      const dateKey = Utilities.formatDate(now, 'Asia/Tokyo', 'yyyy-MM-dd');
+
+      const chunks = splitBase64Chunks_(base64Data);
+      const rowData = [
+        now,
+        dateKey,
+        photographer,
+        memo,
+        '',
+        '',
+        sizeBytes,
+        ...chunks
+      ];
+      sheet.appendRow(rowData);
+      saved.push({ index: idx + 1, bytes: sizeBytes, chunkCount: chunks.length });
+    });
+
+    return jsonResponse_({
+      ok: true,
+      count: saved.length,
+      saved: saved
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err.message });
+  }
+}
