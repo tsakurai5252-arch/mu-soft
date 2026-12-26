@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>フォトギャラリー共有</title>
+  <title>共有フォト | MU Soft</title>
   <script src="../menu.js"></script>
   <style>
     :root{--bg:#f3f6fb;--surface:#fff;--text:#202938;--muted:#687487;--accent:#3978d5;--accent-dark:#245db0;--border:#e1e7f0;--shadow:0 3px 14px rgba(35,55,85,.07)}
     *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
-    header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);padding:13px max(16px,calc((100% - 1120px)/2));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+    #photo-app header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.97);border-bottom:1px solid var(--border);padding:13px max(16px,calc((100% - 1120px)/2));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
     .brand{font-size:19px;font-weight:800;letter-spacing:.03em;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent);display:inline-block}
     .header-actions{display:flex;align-items:center;gap:10px}.account-trigger{width:40px;height:40px;padding:0;border-radius:11px;background:#edf1f6;color:#34445c;font-size:23px;line-height:1}.account-trigger:hover{background:#e0e7f0;box-shadow:none}
     .account-wrap{position:relative}.account-menu{position:absolute;right:0;top:48px;width:230px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:13px;box-shadow:0 12px 35px rgba(20,35,60,.18);z-index:25;display:none}.account-menu.open{display:block}.account-menu button{display:block;width:100%;text-align:left;margin:2px 0;background:#fff;color:var(--text);box-shadow:none;transform:none}.account-menu button:hover{background:#f0f4fa}.account-menu button.danger{color:#b52d37}.account-meta{padding:9px 11px 11px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);margin-bottom:5px}
@@ -64,12 +64,9 @@
     </div>
   </div>
   <div id="photo-service"></div>
-<center>
-<div class="reset-area">
-  <!-- メニュー表示エリア -->
-  <div id="common-menu-area"></div>
-</div>
-</center>
+<!-- 共通メニュー：中央寄せ・all:revert の親要素で幅が縮まないよう独立配置 -->
+<div id="common-menu-area"></div>
+<div id="photo-app">
 <section id="01">
   <header>
     <div class="brand">共有フォト</div>
@@ -122,7 +119,7 @@
         <input id="memo" type="text" placeholder="メモ（任意）" style="flex: 1; min-width: 180px;">
       </div>
       <div class="row" style="margin-top: 10px;">
-        <input id="camera" type="file" accept="image/*" capture="environment" multiple style="display:none">
+        <input id="camera" type="file" accept="image/*" capture="environment" style="display:none">
         <input id="imageFiles" type="file" accept="image/*" multiple>
         <button id="takePhoto" type="button" class="secondary">カメラで撮影</button>
         <button id="send" type="button">まとめて保存（0枚）</button>
@@ -162,7 +159,11 @@
     <button class="lightbox-close" id="lightboxClose" type="button" aria-label="閉じる">×</button>
     <img id="lightboxImage" alt="">
   </div>
+<hr>
+<center>
 <div id="copyright"></div>
+</center>
+</div><!-- /#photo-app -->
   <script>
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbzoTvKAaRkbYWYbwVyKn9UfpsxrUa-t5Xn7WmSQU-MLDm0VoAO8-zINhOnjW35yUmt-vA/exec';
     const TOKEN_KEY = 'shared_photo_session_v2';
@@ -263,7 +264,24 @@
       }, delay || 250);
     }
 
+    const QUEUE_STORAGE_KEY = 'shared_photo_upload_queue_v1';
     let queuedImages = [];
+    try {
+      const savedQueue = sessionStorage.getItem(QUEUE_STORAGE_KEY);
+      if (savedQueue) {
+        const parsedQueue = JSON.parse(savedQueue);
+        if (Array.isArray(parsedQueue)) queuedImages = parsedQueue.filter(v => typeof v === 'string' && v.indexOf('data:image/') === 0);
+      }
+    } catch (e) {
+      console.warn('投稿待ち画像の復元に失敗しました:', e);
+    }
+    function persistQueuedImages() {
+      try {
+        sessionStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queuedImages));
+      } catch (e) {
+        statusEl.textContent = '一時保存できませんでした。画像枚数を減らして再度お試しください。';
+      }
+    }
     let allPhotos = [];
     let selectedPhotographer = 'ALL';
 
@@ -311,6 +329,7 @@
         if (!file.type || file.type.indexOf('image/') !== 0) continue;
         const base64 = await resizeToBase64(file);
         queuedImages.push(base64);
+        persistQueuedImages();
       }
       renderQueue();
       input.value = '';
@@ -331,6 +350,7 @@
 
     document.getElementById('clearQueue').addEventListener('click', () => {
       queuedImages = [];
+      persistQueuedImages();
       renderQueue();
     });
 
@@ -352,6 +372,7 @@
           statusEl.textContent = `${result.count}枚の保存が完了しました。`;
           clearNetworkStatus(300);
           queuedImages = [];
+          persistQueuedImages();
           renderQueue();
           await loadGallery();
         } else {
@@ -699,6 +720,7 @@
     });
 
     document.getElementById('reload').addEventListener('click', loadGallery);
+    renderQueue();
     renderTabs();
     updateAccountMenu();
     updateGasVersion(null);
