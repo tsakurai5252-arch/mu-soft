@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>墨鬼の書v2 ～四季を綴る、指先のタイピング絵巻～</title>
+<style>
+:root{--paper:#f6f0e1;--ink:#1d1a17;--red:#b83227;--gold:#c9a54a;--card:rgba(255,252,245,.93)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;color:var(--ink);background:var(--paper);transition:background 1.2s,color 1.2s;user-select:none}
+body[data-theme="t-spring"]{background:linear-gradient(160deg,#fbe3ea,#f5f0e6 60%,#fdf8f2)}
+body[data-theme="t-summer"]{background:linear-gradient(180deg,#14203a,#2a3a62 60%,#4a3a5e);color:#f7efe0}
+body[data-theme="t-autumn"]{background:linear-gradient(160deg,#4a2212,#8f4220 60%,#c9803a);color:#fff4e3}
+body[data-theme="t-winter"]{background:linear-gradient(170deg,#e9f1f8,#bcd0e2 70%,#f4f8fb)}
+body[data-theme="t-void"]{background:linear-gradient(170deg,#050507,#1c1a24 60%,#2e2636);color:#e9e2f2}
+#bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:1;overflow:hidden}
+.screen.on{display:flex;animation:fade .6s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-8px)}}
+@keyframes shimmer{to{background-position:200% 0}}
+@keyframes stamp{0%{transform:scale(1.6) rotate(-6deg);opacity:0}40%{opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes up{0%{opacity:0;transform:translateY(12px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translateY(-80px)}}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,2px)}80%{transform:translate(4px,-2px)}}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+@keyframes pulse{to{opacity:.45}}
+@keyframes rankIn{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.95);opacity:1}100%{transform:scale(1)}}
+#flash{position:fixed;inset:0;background:rgba(184,50,39,.35);opacity:0;pointer-events:none;z-index:50}
+#flash.on{animation:flash .35s ease-out}
+.shake{animation:shake .35s}
+
+.seal{width:112px;height:112px;border:4px solid var(--red);color:var(--red);font-size:66px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.4);animation:floaty 4s ease-in-out infinite;box-shadow:0 8px 20px rgba(184,50,39,.25);line-height:1}
+h1{font-size:clamp(52px,8vw,96px);margin:14px 0 4px;letter-spacing:.18em;background:linear-gradient(90deg,#1d1a17,#b83227,#c9a54a,#1d1a17);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
+.sub{letter-spacing:.2em;opacity:.8;margin:0 0 30px}
+h2.head{color:var(--red);letter-spacing:.2em;margin:0 0 18px}
+.menu{display:flex;flex-direction:column;gap:14px;align-items:center}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+.btn{font-family:inherit;font-size:20px;letter-spacing:.12em;padding:12px 40px;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer;transition:transform .15s,background .2s,color .2s;box-shadow:4px 4px 0 rgba(0,0,0,.25)}
+.btn:hover{transform:translateY(-2px) scale(1.04);background:var(--red);color:#fff;border-color:var(--red)}
+.btn:active{transform:translateY(2px)}
+.btn.primary{background:var(--red);color:#fff;border-color:var(--red)}
+.cards{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
+.card{width:270px;padding:26px 22px;background:var(--card);color:#2a211a;border-radius:14px;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:transform .2s,border-color .2s;border:2px solid transparent;text-align:left;font-family:inherit}
+.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--red)}
+.card .ic{font-size:50px;color:var(--red);font-weight:900;line-height:1}
+.card h3{margin:10px 0 6px;font-size:24px}
+.card p{margin:0;font-size:15px;line-height:1.7}
+.diffs{display:grid;grid-template-columns:repeat(2,250px);gap:18px}
+.diffs .card{width:250px;text-align:center}
+.diffs .card .ic{font-size:36px}
+.diffs .card p{font-size:14px}
+.chaps{display:grid;grid-template-columns:repeat(2,260px);gap:14px}
+.chaps .btn{width:260px;font-size:18px;padding:12px 10px}
+.desc{background:var(--card);color:#2a211a;padding:10px 22px;border-radius:999px;margin-bottom:18px;font-size:16px}
+
+.story-box{max-width:880px;width:92%;min-height:340px;padding:46px 56px;background:var(--card);color:#2a211a;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.25);position:relative;cursor:pointer;border:1px solid rgba(184,50,39,.25)}
+.story-box::before{content:"";position:absolute;inset:8px;border:1px solid rgba(184,50,39,.2);border-radius:8px;pointer-events:none}
+#story-label{color:var(--red);font-weight:bold;letter-spacing:.2em;font-size:18px;margin-bottom:18px}
+#story-text{font-size:clamp(20px,2.8vw,30px);line-height:2.1;letter-spacing:.08em;min-height:140px}
+.hint{position:absolute;right:26px;bottom:14px;font-size:14px;opacity:.6}
+
+#s-game{justify-content:center}
+.hud{position:absolute;top:16px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:bold;gap:12px;flex-wrap:wrap}
+.hud .chip{background:var(--card);color:#2a211a;padding:6px 16px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+#hud-combo{min-width:120px;text-align:right;color:var(--red);font-size:24px;font-weight:900}
+#timer-wrap{width:100%;display:flex;justify-content:center}
+.timer{width:min(760px,90%);height:12px;background:rgba(0,0,0,.15);border-radius:8px;overflow:hidden;margin-bottom:22px}
+.timer>div{height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .05s linear}
+.timer>div.low{background:#e0301e;animation:pulse .4s infinite alternate}
+.progress{position:absolute;top:70px;left:26px;right:26px;height:6px;border-radius:4px;background:rgba(0,0,0,.12);overflow:hidden}
+#prog-bar{height:100%;width:0;background:var(--gold);transition:width .5s}
+.paper{width:min(880px,94%);padding:40px 30px 34px;border-radius:8px;background:var(--card);color:#2a211a;position:relative;text-align:center;box-shadow:0 16px 44px rgba(0,0,0,.25),inset 0 0 0 3px rgba(184,50,39,.12);background-image:repeating-linear-gradient(90deg,transparent 0 60px,rgba(184,50,39,.06) 60px 61px)}
+.paper.long{max-height:70vh;overflow:auto;text-align:left;padding:30px 36px}
+.paper::before,.paper::after{content:"";position:absolute;top:-6px;bottom:-6px;width:12px;background:var(--red);opacity:.8;border-radius:3px}
+.paper::before{left:-6px}.paper::after{right:-6px}
+#kana-ruby{font-size:24px;letter-spacing:.35em;color:#7a3b1e;min-height:32px}
+#kanji-text{font-size:clamp(56px,9vw,100px);font-weight:900;margin:8px 0 6px;line-height:1.3;text-shadow:0 4px 0 rgba(0,0,0,.07);word-break:break-all}
+#kanji-text.long{font-size:clamp(24px,2.8vw,32px);font-weight:normal;line-height:2.1;letter-spacing:.06em;text-align:left}
+#kanji-text.stamp{animation:stamp .9s ease-out}
+#romaji{font-family:"Courier New",Consolas,monospace;font-size:clamp(20px,3vw,32px);letter-spacing:.14em;min-height:44px;margin-top:10px;word-break:break-all}
+.paper.long #romaji{font-size:18px;line-height:1.8;letter-spacing:.06em;opacity:.8}
+.typed{color:var(--red);font-weight:bold}
+.current{color:#c96b00;text-decoration:underline;font-weight:bold}
+.untyped{color:#9d8f80}
+#kanji-text .typed{color:var(--red)}
+#kanji-text .current{color:#c96b00;text-decoration:underline}
+#kanji-text .untyped{color:#9d8f80}
+#boss-tag{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;padding:4px 18px;border-radius:999px;font-weight:bold;letter-spacing:.2em;display:none}
+#boss-tag.on{display:block;animation:fade .4s}
+.pop{position:absolute;font-weight:900;font-size:30px;pointer-events:none;animation:up 1s ease-out forwards;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5}
+.pop.bad{color:#e0301e}.pop.good{color:#2e8b57}.pop.combo{color:var(--gold);font-size:36px}
+#fx-layer{position:absolute;inset:0;pointer-events:none}
+.guide{position:absolute;bottom:12px;font-size:14px;opacity:.75;text-align:center;width:100%;padding:0 20px}
+
+.rank{font-size:clamp(110px,18vw,190px);font-weight:900;line-height:1.1;background:linear-gradient(180deg,#f6d77a,#c9a54a 50%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rankIn .9s cubic-bezier(.2,.9,.3,1.2);filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.rank.multi{font-size:clamp(80px,13vw,140px)}
+.rank.kami{background:linear-gradient(180deg,#ffb3b3,#b83227 50%,#4a0d0a);-webkit-background-clip:text;background-clip:text}
+.panel{background:var(--card);color:#2a211a;border-radius:12px;padding:24px 40px;min-width:min(520px,90%);box-shadow:0 14px 36px rgba(0,0,0,.25)}
+.panel table{width:100%;border-collapse:collapse;font-size:20px}
+.panel td{padding:8px 6px;border-bottom:1px dashed rgba(0,0,0,.15)}
+.panel td:last-child{text-align:right;font-weight:bold;color:var(--red)}
+.help-box{max-width:840px;width:92%;background:var(--card);color:#2a211a;border-radius:12px;padding:34px 44px;line-height:2;font-size:18px;max-height:86vh;overflow:auto}
+.help-box h2{color:var(--red);margin:14px 0 2px;font-size:23px;border-bottom:2px solid var(--red);display:inline-block}
+.help-box kbd{background:#fff;border:1px solid #999;border-radius:4px;padding:0 6px;font-family:"Courier New",monospace}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="flash"></div>
+
+<!-- タイトル -->
+<section id="s-title" class="screen on">
+  <div class="seal">墨</div>
+  <h1>墨鬼の書</h1>
+  <p class="sub">～ 四季を綴る、指先のタイピング絵巻 ～</p>
+  <div class="menu">
+    <button class="btn primary" id="btn-start">旅立つ</button>
+    <button class="btn" id="btn-best">記録の巻</button>
+    <button class="btn" id="btn-help">遊び方</button>
+    <button class="btn" id="btn-mute">音：ON</button>
+  </div>
+</section>
+
+<!-- モード選択 -->
+<section id="s-mode" class="screen">
+  <h2 class="head">モードを選ぶ</h2>
+  <div class="cards">
+    <button class="card" data-mode="story"><div class="ic">章</div><h3>物語の旅</h3><p>五章を順にめぐり、墨鬼の王を鎮めます。墨滴が尽きれば、その章の初めから綴り直し。</p></button>
+    <button class="card" data-mode="practice"><div class="ic">稽</div><h3>章ごとの稽古</h3><p>好きな章を選び、その章の言葉だけを綴ります。墨滴は減りません。</p></button>
+    <button class="card" data-mode="long"><div class="ic">長</div><h3>長文の筆</h3><p>一つの長い文章を綴り切り、KPM（毎分の正しい打鍵数）と正確さで評価します。</p></button>
+  </div>
+  <div class="row"><button class="btn" id="btn-mode-back">戻る</button></div>
+</section>
+
+<!-- 難易度選択 -->
+<section id="s-diff" class="screen">
+  <h2 class="head">難易度を選ぶ</h2>
+  <div class="diffs" id="diff-grid"></div>
+  <div class="row"><button class="btn" id="btn-diff-back">戻る</button></div>
+</section>
+
+<!-- 章選択（稽古のみ） -->
+<section id="s-chap" class="screen">
+  <h2 class="head">稽古する章を選ぶ</h2>
+  <div class="chaps" id="chap-grid"></div>
+  <div class="row"><button class="btn" id="btn-chap-back">戻る</button></div>
+</section>
+
+<!-- 物語 -->
+<section id="s-story" class="screen">
+  <div class="story-box" id="story-box">
+    <div id="story-label"></div>
+    <div id="story-text"></div>
+    <span class="hint">クリック / Enter で進む</span>
+  </div>
+</section>
+
+<!-- プレイ -->
+<section id="s-game" class="screen">
+  <div class="progress"><div id="prog-bar"></div></div>
+  <div class="hud">
+    <div class="chip" id="hud-chap"></div>
+    <div class="chip" id="hud-lives"></div>
+    <div class="chip" id="hud-score"></div>
+    <div id="hud-combo"></div>
+  </div>
+  <div id="timer-wrap"><div class="timer"><div id="timer-bar"></div></div></div>
+  <div class="paper" id="paper">
+    <div id="boss-tag">BOSS</div>
+    <div id="kana-ruby"></div>
+    <div id="kanji-text"></div>
+    <div id="romaji"></div>
+  </div>
+  <div id="fx-layer"></div>
+  <div class="guide">Esc：タイトルへ　／　記号：、→ , 。→ . 「→ [ 」→ ] ！→ ! ？→ ? ％→ % ー→ - ・→ /</div>
+</section>
+
+<!-- 結果 -->
+<section id="s-result" class="screen">
+  <div id="res-rank" class="rank">習</div>
+  <div id="res-title" style="font-size:24px;font-weight:bold;margin:6px 0 16px;letter-spacing:.15em;text-align:center"></div>
+  <div class="panel"><table id="res-table"></table></div>
+  <div class="row">
+    <button class="btn primary" id="btn-retry">もう一度</button>
+    <button class="btn" id="btn-to-mode">モード選択へ</button>
+    <button class="btn" id="btn-res-title">タイトルへ</button>
+  </div>
+</section>
+
+<!-- 記録 -->
+<section id="s-best" class="screen">
+  <h2 class="head">記録の巻</h2>
+  <div class="panel"><table id="best-table"></table></div>
+  <div class="row"><button class="btn" id="btn-best-back">戻る</button></div>
+</section>
+
+<!-- 遊び方 -->
+<section id="s-help" class="screen">
+  <div class="help-box">
+    <h2>遊び方</h2>
+    <p>表示された漢字（または仮名）の読みを、ローマ字で綴ります。</p>
+    <p>・ 「し」は <kbd>shi</kbd> / <kbd>si</kbd>、「ん」は <kbd>nn</kbd> か <kbd>n</kbd>、「っ」は次の子音を重ねて <kbd>kka</kbd> のように打ちます。</p>
+    <p>・ 記号も入力が必要です。、→ <kbd>,</kbd>　。→ <kbd>.</kbd>　「→ <kbd>[</kbd>　」→ <kbd>]</kbd>　！→ <kbd>!</kbd>　？→ <kbd>?</kbd>　％→ <kbd>%</kbd>　ー→ <kbd>-</kbd>　・→ <kbd>/</kbd>　（→ <kbd>(</kbd>　）→ <kbd>)</kbd>　：→ <kbd>:</kbd></p>
+    <h2>物語の旅</h2>
+    <p>五章を順に進みます。各フレーズには制限時間があり、時間切れで墨滴を1つ失います。墨滴が尽きると、その章の初めから綴り直しです。章の終わりにはボスの言葉が現れます。</p>
+    <h2>章ごとの稽古</h2>
+    <p>好きな章を選び、その章の言葉を8つ綴ります。墨滴は減らず、時間切れでもやり直せます。</p>
+    <h2>長文の筆</h2>
+    <p>一つの長い文章を綴り切ります。時間制限はありません。経過時間と毎分の正しい打鍵数（KPM）が画面に表示されます。</p>
+    <h2>難易度</h2>
+    <p>入門は時間にゆとりがあり墨滴5つ、標準は墨滴3つ、熟練は時間が標準、墨鬼は時間が短く墨滴2つです。長文の長さも難易度で変わります。</p>
+    <h2>評価</h2>
+    <p>物語の旅で全章を完遂し、正確さ98％以上かつ最大コンボ30以上で<b>神墨</b>、正確さ95％以上で<b>名筆</b>、それ以外は<b>達筆</b>です。途中で倒れた場合は到達章数で<b>能筆・習字・見習い</b>が決まります。長文の筆はKPMで段階が決まり、正確さが90％未満だと一段下がります。</p>
+    <div class="row"><button class="btn" id="btn-help-back">戻る</button></div>
+  </div>
+</section>
+
+<script>
+/* ==================== データ ==================== */
+const KANA={
+'あ':['a'],'い':['i'],'う':['u'],'え':['e'],'お':['o'],
+'か':['ka'],'き':['ki'],'く':['ku'],'け':['ke'],'こ':['ko'],
+'さ':['sa'],'し':['shi','si'],'す':['su'],'せ':['se'],'そ':['so'],
+'た':['ta'],'ち':['chi','ti'],'つ':['tsu','tu'],'て':['te'],'と':['to'],
+'な':['na'],'に':['ni'],'ぬ':['nu'],'ね':['ne'],'の':['no'],
+'は':['ha'],'ひ':['hi'],'ふ':['fu','hu'],'へ':['he'],'ほ':['ho'],
+'ま':['ma'],'み':['mi'],'む':['mu'],'め':['me'],'も':['mo'],
+'や':['ya'],'ゆ':['yu'],'よ':['yo'],
+'ら':['ra'],'り':['ri'],'る':['ru'],'れ':['re'],'ろ':['ro'],
+'わ':['wa'],'を':['wo'],'ん':['n'],
+'が':['ga'],'ぎ':['gi'],'ぐ':['gu'],'げ':['ge'],'ご':['go'],
+'ざ':['za'],'じ':['ji','zi'],'ず':['zu'],'ぜ':['ze'],'ぞ':['zo'],
+'だ':['da'],'で':['de'],'ど':['do'],
+'ば':['ba'],'び':['bi'],'ぶ':['bu'],'べ':['be'],'ぼ':['bo'],
+'ぱ':['pa'],'ぴ':['pi'],'ぷ':['pu'],'ぺ':['pe'],'ぽ':['po']
+};
+const YOON={
+'きゃ':['kya'],'きゅ':['kyu'],'きょ':['kyo'],'しゃ':['sha','sya'],'しゅ':['shu','syu'],'しょ':['sho','syo'],
+'ちゃ':['cha','tya'],'ちゅ':['chu','tyu'],'ちょ':['cho','tyo'],'にゃ':['nya'],'にゅ':['nyu'],'にょ':['nyo'],
+'ひゃ':['hya'],'ひゅ':['hyu'],'ひょ':['hyo'],'みゃ':['mya'],'みゅ':['myu'],'みょ':['myo'],
+'りゃ':['rya'],'りゅ':['ryu'],'りょ':['ryo'],'ぎゃ':['gya'],'ぎゅ':['gyu'],'ぎょ':['gyo'],
+'じゃ':['ja','zya'],'じゅ':['ju','zyu'],'じょ':['jo','zyo'],'びゃ':['bya'],'びゅ':['byu'],'びょ':['byo'],
+'ぴゃ':['pya'],'ぴゅ':['pyu'],'ぴょ':['pyo']
+};
+/* 入力すべき記号：表示文字 → 打つキー */
+const PUNCT={'、':',','。':'.','「':'[','」':']','！':'!','？':'?','％':'%','ー':'-','・':'/','（':'(','）':')','：':':'};
+const ALLOWED=/^[a-z,.\[\]!?%\-\/():]$/;
+
+const DIFFS=[
+ {name:'入門',mult:2.2,lives:5,len:90,ic:'入',desc:'時間にゆとり。墨滴は5つ。長文は短め。'},
+ {name:'標準',mult:1.5,lives:3,len:180,ic:'標',desc:'ほどよい速さ。墨滴は3つ。'},
+ {name:'熟練',mult:1.0,lives:3,len:300,ic:'熟',desc:'時間は標準。長文も本格的に。'},
+ {name:'墨鬼',mult:0.7,lives:2,len:450,ic:'鬼',desc:'時間は短く、墨滴は2つだけ。'}
+];
+
+const PROLOGUE=[
+ '遠い昔、言の葉をつむぐ「墨の国」があった。',
+ 'ある夜、四季を記した書が墨鬼に奪われ、頁は散り散りになった。',
+ 'あなたは、最後の書き手。筆の代わりに、指先で言葉を綴ります。',
+ '四季の言葉を取り戻し、墨鬼の王を鎮めてください。'
+];
+const ENDING=[
+ '四季の頁がそろい、墨の国に朝日が差した。',
+ '墨鬼の王は静かに笑い、雪が解けるように消えていった。',
+ '――書き手の旅は、ここでひとまず幕を閉じる。'
+];
+
+const CH=[
+ {name:'第一章　桜ノ書庫',theme:'t-spring',fx:'sakura',goal:6,
+  intro:['春。桜ノ書庫の一頁目が、墨に塗りつぶされている。','花びらを手がかりに、言葉を取り戻しましょう。'],
+  outro:['花びらが舞い、一頁に色が戻った。','次の頁は、夏の夜。祭囃子の聞こえる方角だ。'],
+  pool:[['桜','さくら'],['花見','はなみ'],['春風、そっと！','はるかぜ、そっと！'],['筆','ふで'],['墨','すみ'],['和紙','わし'],['「桜」を拾え。','「さくら」をひろえ。'],['古文書','こもんじょ']],
+  boss:['春の目覚め、ここに満ちて。','はるのめざめ、ここにみちて。']},
+ {name:'第二章　祭囃子の夜',theme:'t-summer',fx:'firefly',goal:6,
+  intro:['夏。提灯の灯りが揺れる夜、墨鬼が祭りの頁を喰らっている。','蛍火を追って、奥へ進みます。'],
+  outro:['花火がひとつ、夜空に咲いた。','紅葉の色づく山の気配がする。次は秋だ。'],
+  pool:[['提灯','ちょうちん'],['夏祭り！','なつまつり！'],['風鈴','ふうりん'],['花火','はなび'],['金魚、すくう。','きんぎょ、すくう。'],['浴衣？','ゆかた？'],['蛍火','ほたるび'],['盆踊り','ぼんおどり']],
+  boss:['夜空に咲け、大輪の花火！','よぞらにさけ、たいりんのはなび！']},
+ {name:'第三章　紅葉の峡谷',theme:'t-autumn',fx:'leaf',goal:6,
+  intro:['秋。紅葉の峡谷は、墨鬼の吐息で赤く燃えている。','足元の落ち葉に気をつけて。'],
+  outro:['山肌の紅が、墨を払って鮮やかさを取り戻した。','雪の頁は、もうすぐそこだ。'],
+  pool:[['紅葉','もみじ'],['月見酒、どうぞ。','つきみざけ、どうぞ。'],['山林','さんりん'],['芒野','すすきの'],['木枯らし','こがらし'],['柿の実','かきのみ'],['「秋時雨」だ。','「あきしぐれ」だ。'],['芋煮会','いもにかい']],
+  boss:['落ち葉の下に眠る、昔の言葉？','おちばのしたにねむる、むかしのことば？']},
+ {name:'第四章　雪の墨城',theme:'t-winter',fx:'snow',goal:6,
+  intro:['冬。雪に閉ざされた墨城の奥に、墨鬼の将が座している。','最後の言葉を、綴り切ってください。'],
+  outro:['雪解けの水が、墨の城を洗い流していく。','墨鬼の王が待つ玉座は、もう目の前だ。'],
+  pool:[['雪景色！','ゆきげしき！'],['墨絵の鶴','すみえのつる'],['時の筆跡','ときのひっせき'],['白銀','はくぎん'],['氷柱。','つらら。'],['炬燵','こたつ'],['寒椿','かんつばき'],['「雪だ」と笑う。','「ゆきだ」とわらう。']],
+  boss:['雪解けの約束を忘れぬように。','ゆきどけのやくそくをわすれぬように。']},
+ {name:'第五章　墨の玉座',theme:'t-void',fx:'firefly',goal:6,
+  intro:['最終章。墨鬼の王が、玉座で書を閉じようとしている。','言の葉で、その手を止めてください。'],
+  outro:['墨鬼の王は膝をつき、四季の頁が一冊にまとまった。'],
+  pool:[['闇','やみ'],['墨鬼','すみおに'],['言霊','ことだま'],['契り','ちぎり'],['言の葉','ことのは'],['祈り、届け。','いのり、とどけ。'],['夜明け？','よあけ？'],['墨の玉座','すみのぎょくざ']],
+  boss:['四季の言葉よ、いまここにかえれ！','しきのことのはよ、いまここにかえれ！']}
+];
+
+const PASSAGES=[
+ 'さくらのはなびらが、かぜにまって、ゆっくりとまいおちる。',
+ 'ふでをとり、すみをすずりにおとす。そして、いっぽずつじをつむぐ。',
+ 'よるのまちには、ちょうちんのあかりがゆれ、ふうりんがちりんとなった。',
+ 'あきのやまは、もみじでまっかにそまり、つきみざけのかおりがただよう。',
+ 'ゆきのしろさは、すみのくろさをひきたてる！',
+ '「ことばは、ひとをつなぐ。」と、ははがいった。',
+ 'ねがいは、かなうまで、なんどでもかきしるせ。',
+ 'ごじゅう％のちからで、きょうもがんばる。',
+ 'すみおにはことばをきらう。なぜなら、ことばがすべてをてらすからだ。',
+ 'こがらしがふき、かきのみがおちた！ほんとうに？',
+ 'ゆきどけのみずは、つめたく、そしてすきとおっている。',
+ 'おわり、そしてはじまり。'
+];
+
+/* ==================== ローマ字変換エンジン ==================== */
+function buildUnits(s){
+  const out=[];
+  for(let i=0;i<s.length;i++){
+    const c=s[i], n=s[i+1];
+    if(PUNCT[c]){ out.push({k:c,kana:c,opts:[PUNCT[c]],p:true}); }
+    else if(n && YOON[c+n]){ out.push({k:c+n,kana:c+n,opts:YOON[c+n].slice()}); i++; }
+    else if(c==='っ'){ out.push({k:'っ',kana:c,opts:null}); }
+    else if(KANA[c]){ out.push({k:c,kana:c,opts:KANA[c].slice()}); }
+  }
+  for(let i=0;i<out.length;i++){
+    if(out[i].k==='っ'){
+      const nx=out[i+1];
+      if(nx && nx.opts && !nx.p){
+        let d=nx.opts[0][0];
+        if(nx.opts[0].startsWith('ch')) d='t';
+        out[i].opts=[d+d];
+      }else{ out.splice(i,1); i--; }
+    }
+  }
+  return out;
+}
+
+class Matcher{
+  constructor(u){this.u=u;this.i=0;this.buf='';}
+  done(){return this.i>=this.u.length;}
+  adv(used){const un=this.u[this.i];un.used=used;this.i++;this.buf='';return this.done()?'complete':'ok';}
+  feed(ch){
+    this.buf+=ch;
+    for(let g=0;g<8;g++){
+      if(this.done()) return 'complete';
+      if(this.buf==='') return 'partial';
+      const un=this.u[this.i];
+      const last=this.i===this.u.length-1;
+      if(un.k==='ん'){
+        if(this.buf==='n'){ if(last) return this.adv('n'); return 'partial'; }
+        if(this.buf.startsWith('nn')){ un.used='nn'; this.i++; this.buf=this.buf.slice(2); continue; }
+        if(this.buf[0]==='n'){
+          const nx=this.u[this.i+1];
+          const keep=nx && nx.opts.some(o=>o.startsWith(this.buf));
+          un.used='n'; this.i++;
+          if(!keep) this.buf=this.buf.slice(1);
+          continue;
+        }
+        this.buf=''; return 'miss';
+      }
+      if(un.opts.includes(this.buf)) return this.adv(this.buf);
+      if(un.opts.some(o=>o.startsWith(this.buf))) return 'partial';
+      this.buf=''; return 'miss';
+    }
+    return 'partial';
+  }
+}
+
+/* ==================== 状態 ==================== */
+const $=id=>document.getElementById(id);
+const S={scene:'title',mode:'story',diff:1,ch:0,chapSel:0,practice:false,long:false,
+  lives:3,score:0,combo:0,maxCombo:0,correct:0,miss:0,keysTotal:0,cleared:0,words:0,
+  idx:0,queue:[],units:[],matcher:null,timeLeft:0,timeMax:0,locked:false,timerId:null,
+  muted:false,startedAt:0};
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+}
+function resetStats(){
+  Object.assign(S,{score:0,combo:0,maxCombo:0,correct:0,miss:0,keysTotal:0,cleared:0,words:0});
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeQueue(pool,boss,goal){return shuffle(pool).concat(shuffle(pool)).slice(0,goal-1).concat([boss]);}
+
+/* ==================== 音 ==================== */
+let AC=null;
+function ensureAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
+function sfx(f,d,type){
+  if(S.muted) return;
+  try{
+    ensureAudio();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0.06,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);
+    o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);
+  }catch(e){}
+}
+
+/* ==================== 背景パーティクル ==================== */
+const cv=$('bg'),ctx=cv.getContext('2d');
+let W=0,H=0,fxType='sakura',ambient=[],bursts=[],tick=0;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+addEventListener('resize',rs);rs();
+function spawn(t,initial){
+  const p={t,x:Math.random()*W,y:initial?Math.random()*H:-20,r:4,vx:0,vy:0,rot:Math.random()*6,vr:(Math.random()-.5)*.08,life:Infinity,c:'',ink:false,ph:Math.random()*6};
+  if(t==='sakura'){p.r=5+Math.random()*4;p.vx=-.4+Math.random()*.8;p.vy=.8+Math.random()*1.2;p.c='240,150,180';}
+  else if(t==='leaf'){p.r=7+Math.random()*5;p.vx=.4+Math.random()*1.2;p.vy=1+Math.random()*1.4;p.c='205,100,35';}
+  else if(t==='snow'){p.r=1.5+Math.random()*3;p.vy=.5+Math.random()*1;p.c='255,255,255';}
+  else if(t==='firefly'){p.r=2+Math.random()*2;p.vx=(Math.random()-.5)*.6;p.vy=(Math.random()-.5)*.6;p.c='255,230,120';p.life=500+Math.random()*700;}
+  else if(t==='ink'){p.ink=true;p.x=W/2;p.y=H/2;const a=Math.random()*Math.PI*2,sp=2+Math.random()*10;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp;p.r=3+Math.random()*8;p.c='20,18,16';p.life=70+Math.random()*40;}
+  return p;
+}
+function setFx(t){fxType=t;ambient=[];}
+function inkBurst(){for(let i=0;i<90;i++)bursts.push(spawn('ink'));}
+function drawParticle(p){
+  ctx.save();ctx.translate(p.x,p.y);
+  if(p.t==='firefly'){
+    const a=.35+.35*Math.sin(tick*.05+p.ph);
+    ctx.shadowColor=`rgba(${p.c},1)`;ctx.shadowBlur=14;
+    ctx.fillStyle=`rgba(${p.c},${a})`;
+    ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();
+  }else if(p.ink){
+    ctx.fillStyle=`rgba(${p.c},${Math.max(0,Math.min(1,p.life/60))})`;
+    ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();
+  }else if(p.t==='snow'){
+    ctx.fillStyle=`rgba(${p.c},.9)`;
+    ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();
+  }else{
+    ctx.rotate(p.rot);
+    ctx.fillStyle=`rgba(${p.c},.88)`;
+    ctx.beginPath();ctx.ellipse(0,0,p.r,p.t==='leaf'?p.r*.5:p.r*.6,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function frame(){
+  tick++;
+  ctx.clearRect(0,0,W,H);
+  const N=fxType==='firefly'?34:fxType==='snow'?90:55;
+  while(ambient.length<N) ambient.push(spawn(fxType,true));
+  ambient=ambient.filter(p=>{
+    if(p.t==='firefly'){
+      p.x+=p.vx+Math.sin(tick*.01+p.ph)*.3;p.y+=p.vy+Math.cos(tick*.013+p.ph)*.3;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      p.life--;return p.life>0;
+    }
+    p.ph+=.02;
+    p.x+=p.vx+Math.sin(p.ph)*.5;p.y+=p.vy;p.rot+=p.vr;
+    return p.y<H+30&&p.x>-40&&p.x<W+40;
+  });
+  bursts=bursts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--;return p.life>0;});
+  ambient.forEach(drawParticle);
+  bursts.forEach(drawParticle);
+  requestAnimationFrame(frame);
+}
+frame();
+
+/* ==================== 演出 ==================== */
+function shake(){const g=$('s-game');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');}
+function flash(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+function pop(text,cls){
+  const el=document.createElement('div');
+  el.className='pop '+(cls||'');el.textContent=text;
+  el.style.left=(35+Math.random()*30)+'%';el.style.top=(24+Math.random()*18)+'%';
+  $('fx-layer').appendChild(el);setTimeout(()=>el.remove(),1000);
+}
+function applyTheme(i){document.body.dataset.theme=CH[i].theme;setFx(CH[i].fx);}
+
+/* ==================== 物語 ==================== */
+let storyLines=[],storyIdx=0,storyDone=null,storyTimer=null,storyTyping=false,storyFull='';
+function playStory(label,lines,done){
+  show('s-story');S.scene='story';
+  $('story-label').textContent=label;
+  storyLines=lines;storyIdx=0;storyDone=done;
+  typeLine();
+}
+function typeLine(){
+  const el=$('story-text');
+  storyFull=storyLines[storyIdx];el.textContent='';storyTyping=true;
+  let n=0;clearInterval(storyTimer);
+  storyTimer=setInterval(()=>{n++;el.textContent=storyFull.slice(0,n);if(n>=storyFull.length)finishType();},38);
+}
+function finishType(){clearInterval(storyTimer);storyTyping=false;$('story-text').textContent=storyFull;}
+function advanceStory(){
+  if(S.scene!=='story') return;
+  if(storyTyping){finishType();return;}
+  storyIdx++;
+  if(storyIdx>=storyLines.length){const d=storyDone;storyDone=null;if(d)d();}
+  else typeLine();
+}
+$('story-box').addEventListener('click',advanceStory);
+
+/* ==================== 画面遷移（旅立つ→モード→難易度→(章)→プレイ） ==================== */
+function buildDiffs(){
+  $('diff-grid').innerHTML=DIFFS.map((d,i)=>`<button class="card" data-diff="${i}"><div class="ic">${d.ic}</div><h3>${d.name}</h3><p>${d.desc}</p></button>`).join('');
+  document.querySelectorAll('#diff-grid .card').forEach(b=>b.onclick=()=>pickDiff(+b.dataset.diff));
+}
+function buildChaps(){
+  $('chap-grid').innerHTML=CH.map((c,i)=>`<button class="btn" data-chap="${i}">${c.name}</button>`).join('');
+  document.querySelectorAll('#chap-grid .btn').forEach(b=>b.onclick=()=>pickChap(+b.dataset.chap));
+}
+function pickMode(m){S.mode=m;show('s-diff');S.scene='diff';}
+function pickDiff(i){
+  S.diff=i;ensureAudio();
+  if(S.mode==='practice'){buildChaps();show('s-chap');S.scene='chap';}
+  else if(S.mode==='story') startGame();
+  else startLong();
+}
+function pickChap(c){S.chapSel=c;startPractice();}
+
+function enterGame(){
+  S.scene='game';show('s-game');
+  $('paper').classList.toggle('long',S.long);
+  $('timer-wrap').style.display=S.long?'none':'flex';
+  $('kana-ruby').style.display=S.long?'none':'block';
+  $('kanji-text').classList.toggle('long',S.long);
+  $('kanji-text').classList.remove('stamp');
+  $('boss-tag').classList.remove('on');
+  S.locked=false;
+  clearInterval(S.timerId);
+  S.timerId=setInterval(gameTick,50);
+  updateHud();
+}
+function gameTick(){
+  if(S.scene!=='game') return;
+  if(S.long){updateHud();return;}
+  if(S.locked) return;
+  S.timeLeft-=0.05;
+  if(S.timeLeft<=0){S.timeLeft=0;updateTimerBar();phraseFail();}
+  else updateTimerBar();
+}
+
+function startGame(){
+  S.mode='story';S.practice=false;S.long=false;
+  resetStats();
+  S.lives=DIFFS[S.diff].lives;
+  playStory('プロローグ',PROLOGUE,()=>startChapter(0));
+}
+function startChapter(i){
+  S.ch=i;
+  playStory(CH[i].name,CH[i].intro,()=>beginPlay(i));
+}
+function beginPlay(i){
+  S.practice=false;S.long=false;
+  S.lives=DIFFS[S.diff].lives;
+  S.idx=0;
+  S.queue=makeQueue(CH[i].pool,CH[i].boss,CH[i].goal);
+  applyTheme(i);
+  enterGame();
+  nextPhrase();
+}
+function startPractice(){
+  S.mode='practice';S.practice=true;S.long=false;
+  resetStats();
+  S.ch=S.chapSel;S.lives=99;S.idx=0;
+  S.queue=makeQueue(CH[S.ch].pool,CH[S.ch].boss,8);
+  applyTheme(S.ch);
+  enterGame();
+  nextPhrase();
+}
+function startLong(){
+  S.mode='long';S.practice=false;S.long=true;
+  resetStats();
+  document.body.dataset.theme='t-spring';setFx('sakura');
+  const n=DIFFS[S.diff].len;
+  let text='';
+  while(text.length<n) text+=PASSAGES[Math.floor(Math.random()*PASSAGES.length)];
+  S.startedAt=Date.now();
+  enterGame();
+  loadUnits('',text,0);
+}
+
+function loadUnits(kanji,kana,timeMax){
+  S.units=buildUnits(kana);
+  S.matcher=new Matcher(S.units);
+  S.timeMax=timeMax;S.timeLeft=timeMax;S.locked=false;
+  $('kanji-text').textContent=kanji;
+  $('kana-ruby').textContent=kana;
+  updateTimerBar();
+  refresh();
+}
+function nextPhrase(){
+  if(S.idx>=S.queue.length) return chapterClear();
+  const p=S.queue[S.idx];
+  const isBoss=S.idx===S.queue.length-1;
+  const len=buildUnits(p[1]).length;
+  const base=isBoss?len*1.45+9:len*1.25+4;
+  loadUnits(p[0],p[1],base*DIFFS[S.diff].mult);
+  $('boss-tag').classList.toggle('on',isBoss);
+  if(isBoss) pop('ボス出現！','bad');
+}
+
+function buildPhraseUI(){
+  const units=S.units,m=S.matcher;
+  let html='';
+  for(let j=0;j<units.length;j++){
+    const u=units[j];
+    if(j<m.i) html+=`<span class="typed">${u.used}</span>`;
+    else if(j===m.i){
+      const cand=u.opts.find(o=>o.startsWith(m.buf))||u.opts[0];
+      const t=m.buf.length;
+      html+=`<span class="typed">${cand.slice(0,t)}</span><span class="current">${cand.slice(t)}</span>`;
+    }else html+=`<span class="untyped">${u.opts[0]}</span>`;
+  }
+  $('romaji').innerHTML=html;
+}
+function renderKana(){
+  if(!S.long) return;
+  const m=S.matcher;
+  $('kanji-text').innerHTML=S.units.map((u,j)=>{
+    const c=j<m.i?'typed':j===m.i?'current':'untyped';
+    return `<span class="${c}">${u.kana}</span>`;
+  }).join('');
+}
+function refresh(){
+  buildPhraseUI();
+  renderKana();
+  updateHud();
+  if(S.matcher && S.matcher.i===0 && S.matcher.buf==='' && !S.long){}
+}
+function updateTimerBar(){
+  if(S.long) return;
+  const r=Math.max(0,S.timeLeft/S.timeMax)*100;
+  const b=$('timer-bar');
+  b.style.width=r+'%';b.classList.toggle('low',r<25);
+}
+function kpmNow(){
+  const min=(Date.now()-S.startedAt)/60000;
+  return min>0.0005?Math.round(S.correct/min):0;
+}
+function updateHud(){
+  const diffName=DIFFS[S.diff].name;
+  if(S.long){
+    const total=S.units.length||1;
+    const pos=S.matcher?S.matcher.i:0;
+    const sec=Math.floor((Date.now()-S.startedAt)/1000);
+    $('hud-chap').textContent=`長文の筆（${diffName}）`;
+    $('hud-lives').textContent=`経過 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+    $('hud-score').textContent=`KPM ${kpmNow()}`;
+    $('hud-combo').textContent=S.combo>1?`${S.combo} COMBO`:'';
+    $('prog-bar').style.width=((pos/total)*100)+'%';
+    return;
+  }
+  const c=CH[S.ch].name.split('　')[0];
+  $('hud-chap').textContent=S.practice?`稽古：${c}　${S.idx+1}/${S.queue.length}`:`${c}　${S.idx+1}/${S.queue.length}`;
+  $('hud-lives').textContent=S.practice?'墨滴 ∞（稽古）':'墨滴 '+'●'.repeat(S.lives)+'○'.repeat(Math.max(0,DIFFS[S.diff].lives-S.lives));
+  $('hud-score').textContent='SCORE '+S.score.toLocaleString();
+  $('hud-combo').textContent=S.combo>1?`${S.combo} COMBO`:'';
+  $('prog-bar').style.width=((S.idx/(S.queue.length||1))*100)+'%';
+}
+
+function phraseFail(){
+  S.locked=true;S.combo=0;
+  if(!S.practice) S.lives--;
+  shake();flash();sfx(120,.35,'sawtooth');
+  pop(S.practice?'やり直し…':'時間切れ…','bad');
+  refresh();
+  setTimeout(()=>{
+    if(S.scene!=='game') return;
+    if(!S.practice&&S.lives<=0) return gameOver();
+    nextPhrase();
+  },1000);
+}
+
+function onKey(ch){
+  if(S.scene!=='game'||S.locked||!S.matcher) return;
+  S.keysTotal++;
+  const r=S.matcher.feed(ch);
+  if(r==='miss'){
+    S.miss++;S.combo=0;
+    sfx(190,.12,'square');
+    if(!S.long) pop('×','bad');
+  }else{
+    S.correct++;S.combo++;
+    S.maxCombo=Math.max(S.maxCombo,S.combo);
+    if(!S.long){
+      const pts=10+Math.min(S.combo,30)*2;
+      S.score+=pts;
+    }
+    sfx(620+Math.min(S.combo,24)*18,.07,'triangle');
+    if(!S.long&&S.combo>0&&S.combo%10===0) pop(`${S.combo} COMBO!`,'combo');
+  }
+  refresh();
+  if(r==='complete'){
+    if(S.long) finishLong();
+    else phraseComplete();
+  }
+}
+
+function phraseComplete(){
+  S.locked=true;
+  S.words++;
+  const bonus=50+Math.floor(S.timeLeft)*5;
+  S.score+=bonus;
+  S.idx++;
+  sfx(880,.25,'sine');setTimeout(()=>sfx(1320,.3,'sine'),90);
+  inkBurst();
+  const kt=$('kanji-text');kt.classList.remove('stamp');void kt.offsetWidth;kt.classList.add('stamp');
+  pop(`完成！ +${bonus}`,'good');
+  refresh();
+  setTimeout(()=>{if(S.scene==='game')nextPhrase();},950);
+}
+
+function chapterClear(){
+  S.locked=true;
+  if(S.practice){ return showResult(); }
+  S.cleared++;
+  inkBurst();flash();
+  const last=S.ch===CH.length-1;
+  playStory(`${CH[S.ch].name}　クリア`,CH[S.ch].outro,()=>{
+    if(last) playStory('エピローグ',ENDING,()=>showResult());
+    else startChapter(S.ch+1);
+  });
+}
+
+function gameOver(){
+  S.locked=true;S.scene='over';
+  playStory('墨に呑まれた…',['墨鬼の力に、筆が折れてしまった。','この章の初めから、綴り直しましょう。'],()=>showResult());
+}
+
+function finishLong(){
+  S.locked=true;
+  const min=Math.max(0.01,(Date.now()-S.startedAt)/60000);
+  const kpm=Math.round(S.correct/min);
+  const wpm=Math.round(S.correct/5/min);
+  const acc=(S.correct+S.miss)>0?(S.correct/(S.correct+S.miss))*100:0;
+  const order=['神墨','名筆','達筆','能筆','習字'];
+  let rank= kpm>=400?'神墨':kpm>=300?'名筆':kpm>=220?'達筆':kpm>=140?'能筆':'習字';
+  if(acc<90){const i=order.indexOf(rank);rank=order[Math.min(order.length-1,i+1)];}
+  const sec=Math.round(min*60);
+  renderResult({
+    rank,title:`長文を綴り切った　－　${rank}`,
+    rows:[['難易度',DIFFS[S.diff].name],['所要時間',`${Math.floor(sec/60)}分${sec%60}秒`],['KPM（毎分の正しい打鍵）',kpm],['WPM（5打鍵=1語換算）',wpm],['正確さ',acc.toFixed(1)+'%'],['正しい打鍵 / 誤り',`${S.correct} / ${S.miss}`]],
+    retry:'長文をもう一度',bestKey:'long',bestVal:kpm,bestRank:rank,bestLabel:'KPM'
+  });
+}
+
+function showResult(){
+  clearInterval(S.timerId);
+  const acc=(S.correct+S.miss)>0?(S.correct/(S.correct+S.miss))*100:0;
+  if(S.practice){
+    const rank=acc>=98&&S.maxCombo>=20?'神墨':acc>=95?'名筆':acc>=85?'達筆':acc>=70?'能筆':'習字';
+    renderResult({
+      rank,title:`${CH[S.ch].name.split('　')[0]}の稽古　－　${rank}`,
+      rows:[['スコア',S.score.toLocaleString()],['正確さ',acc.toFixed(1)+'%'],['最大コンボ',S.maxCombo],['綴った言葉',`${S.words} 語`],['難易度',DIFFS[S.diff].name]],
+      retry:'同じ章をもう一度',bestKey:'practice',bestVal:S.score,bestRank:rank,bestLabel:'SCORE'
+    });
+    return;
+  }
+  const all=S.cleared>=CH.length;
+  let rank;
+  if(!all) rank=S.cleared>=3?'能筆':S.cleared>=1?'習字':'見習い';
+  else if(acc>=98&&S.maxCombo>=30) rank='神墨';
+  else if(acc>=95) rank='名筆';
+  else rank='達筆';
+  renderResult({
+    rank,title:all?`四季の頁をそろえた　－　${rank}`:`綴り手の旅、ここまで　－　${rank}`,
+    rows:[['到達した章',all?'全五章 完遂':`${S.cleared} / ${CH.length} 章クリア`],['スコア',S.score.toLocaleString()],['正確さ',acc.toFixed(1)+'%'],['最大コンボ',S.maxCombo],['綴った言葉',`${S.words} 語`],['難易度',DIFFS[S.diff].name]],
+    retry:all?null:'この章から再挑戦',bestKey:'story',bestVal:S.score,bestRank:rank,bestLabel:'SCORE',
+    retryAction:()=>{ if(!all){ S.lives=DIFFS[S.diff].lives; resetLocal(); startChapter(S.ch);} }
+  });
+}
+function resetLocal(){S.combo=0;S.locked=false;}
+
+function renderResult(o){
+  S.scene='result';
+  const rk=$('res-rank');
+  rk.textContent=o.rank;
+  rk.className='rank'+(o.rank.length>1?' multi':'')+(o.rank==='神墨'?' kami':'');
+  $('res-title').textContent=o.title;
+  $('res-table').innerHTML=o.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  saveBest(o.bestKey,o.bestVal,o.bestRank,o.bestLabel);
+  const rb=$('btn-retry');
+  rb.style.display=o.retry?'inline-block':'none';
+  rb.textContent=o.retry||'';
+  rb.onclick=()=>{
+    ensureAudio();
+    if(o.retryAction){o.retryAction();return;}
+    if(S.mode==='practice') startPractice();
+    else if(S.mode==='long') startLong();
+  };
+  show('s-result');
+}
+
+function toTitle(){
+  clearInterval(S.timerId);
+  S.scene='title';document.body.dataset.theme='';setFx('sakura');
+  show('s-title');
+}
+
+/* ==================== 記録 ==================== */
+function loadBest(){
+  try{return JSON.parse(localStorage.getItem('sumioni_best3')||'{}');}catch(e){return {};}
+}
+function saveBest(key,val,rank,label){
+  const b=loadBest();
+  if(!b[key]||val>b[key].v){
+    b[key]={v:val,rank,label,date:new Date().toLocaleDateString('ja-JP')};
+    try{localStorage.setItem('sumioni_best3',JSON.stringify(b));}catch(e){}
+  }
+}
+function showBest(){
+  const b=loadBest();
+  const names={story:'物語の旅（SCORE）',practice:'章ごとの稽古（SCORE）',long:'長文の筆（KPM）'};
+  $('best-table').innerHTML=Object.keys(names).map(k=>{
+    const e=b[k];
+    return `<tr><td>${names[k]}</td><td>${e?e.v.toLocaleString():'-'}</td><td>${e?e.rank:'-'}</td><td>${e?e.date:'-'}</td></tr>`;
+  }).join('');
+  show('s-best');
+}
+
+/* ==================== 入力・ボタン ==================== */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=e.key;
+  if(S.scene==='story'){
+    if(k==='Enter'||k===' '){e.preventDefault();advanceStory();}
+    return;
+  }
+  if(S.scene==='game'){
+    if(k==='Escape'){
+      if(confirm('タイトルに戻りますか？（進行は失われます）')) toTitle();
+      return;
+    }
+    if(ALLOWED.test(k)) onKey(k.toLowerCase());
+    else if(k.length===1 && /[A-Z]/.test(k)) onKey(k.toLowerCase());
+  }
+});
+
+$('btn-start').onclick=()=>{ensureAudio();show('s-mode');S.scene='mode';};
+$('btn-best').onclick=showBest;
+$('btn-help').onclick=()=>{show('s-help');S.scene='help';};
+$('btn-help-back').onclick=toTitle;
+$('btn-best-back').onclick=toTitle;
+$('btn-mode-back').onclick=toTitle;
+$('btn-diff-back').onclick=()=>{show('s-mode');S.scene='mode';};
+$('btn-chap-back').onclick=()=>{show('s-diff');S.scene='diff';};
+$('btn-res-title').onclick=toTitle;
+$('btn-to-mode').onclick=()=>{show('s-mode');S.scene='mode';};
+$('btn-mute').onclick=()=>{S.muted=!S.muted;$('btn-mute').textContent='音：'+(S.muted?'OFF':'ON');};
+document.querySelectorAll('#s-mode .card').forEach(b=>b.onclick=()=>pickMode(b.dataset.mode));
+buildDiffs();
+</script>
+</body>
+</html>
