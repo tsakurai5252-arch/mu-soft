@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>○×ゲーム</title>
+<meta name="claude:search" content="○×（三目並べ）のブラウザゲーム。タイトル画面、チュートリアル、COM対戦（3段階の強さ）、対人対戦に対応。マークや勝利ラインのアニメーション付き。">
+<style>
+:root{
+  --bg1:#1a1a40; --bg2:#3c1f5e; --ink:#fff; --x:#ff6b6b; --o:#4dabf7; --gold:#ffd43b;
+  --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  overflow:hidden;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+/* 背景の浮遊マーク */
+.bgmark{position:fixed;bottom:-80px;font-weight:900;opacity:.12;user-select:none;pointer-events:none;animation:rise linear infinite;z-index:0}
+@keyframes rise{to{transform:translateY(-120vh) rotate(360deg)}}
+
+/* 画面切り替え */
+.screen{
+  position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;padding:20px;
+  opacity:0;pointer-events:none;transform:scale(.96);transition:opacity .45s,transform .45s;
+}
+.screen.active{opacity:1;pointer-events:auto;transform:none}
+
+/* タイトル */
+#title h1{display:flex;gap:4px;font-size:clamp(44px,12vw,72px);font-weight:900;letter-spacing:4px;text-shadow:0 6px 0 rgba(0,0,0,.25)}
+#title h1 span{display:inline-block;animation:bounce 1.6s ease-in-out infinite}
+#title h1 span:nth-child(1){color:var(--x)}
+#title h1 span:nth-child(2){color:var(--o)}
+#title h1 span:nth-child(3){color:var(--gold)}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px) rotate(-4deg)}}
+.subtitle{opacity:.75;letter-spacing:6px;font-size:14px;animation:fadein 1.5s .6s both}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:.75;transform:none}}
+
+.btn{
+  position:relative;overflow:hidden;border:none;cursor:pointer;color:#fff;font:inherit;font-weight:700;
+  font-size:18px;padding:14px 0;width:min(78vw,300px);border-radius:999px;
+  background:linear-gradient(135deg,#7950f2,#4c6ef5);box-shadow:0 6px 0 #2b3a9e,0 10px 20px rgba(0,0,0,.3);
+  transition:transform .12s,box-shadow .12s;
+}
+.btn::after{content:"";position:absolute;top:0;left:-75%;width:50%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg)}
+.btn:hover::after{animation:shine .8s}
+@keyframes shine{to{left:130%}}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #2b3a9e}
+.btn.alt{background:linear-gradient(135deg,#20c997,#12b886);box-shadow:0 6px 0 #0b7a5a,0 10px 20px rgba(0,0,0,.3)}
+.btn.warn{background:linear-gradient(135deg,#ff922b,#f76707);box-shadow:0 6px 0 #a84300,0 10px 20px rgba(0,0,0,.3)}
+.btn.ghost{background:var(--card);box-shadow:none;border:2px solid var(--line)}
+.btn.small{font-size:15px;padding:10px 0;width:auto;padding:10px 26px}
+.stagger>*{opacity:0;animation:pop-in .5s cubic-bezier(.2,1.4,.5,1) forwards}
+.stagger>*:nth-child(1){animation-delay:.9s}
+.stagger>*:nth-child(2){animation-delay:1.05s}
+.stagger>*:nth-child(3){animation-delay:1.2s}
+.stagger>*:nth-child(4){animation-delay:1.35s}
+@keyframes pop-in{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
+
+h2.screen-title{font-size:28px;font-weight:900;letter-spacing:2px}
+
+/* ボード */
+.board-wrap{position:relative;width:min(84vw,340px);aspect-ratio:1}
+.board{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px;width:100%;height:100%;position:relative}
+.cell{
+  background:rgba(255,255,255,.95);border:none;border-radius:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;position:relative;
+  box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .15s,background .2s;
+}
+.cell:hover:not(:disabled){transform:translateY(-3px) scale(1.03);background:#fff}
+.cell:disabled{cursor:default}
+.cell svg{width:68%;height:68%;fill:none;stroke-width:10;stroke-linecap:round;stroke:currentColor}
+.cell.x{color:var(--x)}
+.cell.o{color:var(--o)}
+.cell.pop{animation:pop .4s cubic-bezier(.2,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3) rotate(-20deg)}100%{transform:none}}
+.cell.hl{animation:hl 1s ease-in-out infinite;outline:4px solid var(--gold);outline-offset:-4px}
+@keyframes hl{50%{background:#fff3bf}}
+/* マークの描画アニメーション */
+.d{stroke-dasharray:1;stroke-dashoffset:1;animation:dr .5s ease-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.winline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:3}
+.winline line{stroke:var(--gold);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 6px var(--gold))}
+.winline.on line{stroke-dashoffset:0;transition:stroke-dashoffset .6s ease-out}
+.board.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
+.board-wrap.thinking .board{opacity:.85}
+
+/* ゲーム画面 */
+.hud{width:min(84vw,340px);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.score{display:flex;gap:8px}
+.score div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center;min-width:64px;font-size:12px}
+.score b{display:block;font-size:20px}
+.score .bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.25)}}
+#status{font-size:18px;font-weight:700;min-height:28px;text-align:center}
+#status.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+
+/* チュートリアル */
+#tutorial .desc{width:min(84vw,340px);min-height:64px;text-align:center;font-size:17px;line-height:1.6;background:var(--card);border-radius:16px;padding:14px 16px;border:1px solid var(--line)}
+.dots{display:flex;gap:8px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);transition:.3s}
+.dots i.on{background:var(--gold);transform:scale(1.3)}
+.tut-nav{display:flex;gap:12px}
+.mini{width:min(56vw,220px)}
+.mini .cell{border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.mini .cell svg{stroke-width:12}
+
+/* 結果モーダル */
+#modal{position:fixed;inset:0;z-index:10;background:rgba(10,10,30,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .4s}
+#modal.show{opacity:1;pointer-events:auto}
+#modal .box{background:linear-gradient(160deg,#2b2b60,#4a2470);border-radius:24px;padding:28px 24px;text-align:center;display:flex;flex-direction:column;gap:14px;min-width:260px;transform:scale(.6) rotate(-6deg);transition:transform .5s cubic-bezier(.2,1.5,.5,1);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#modal.show .box{transform:none}
+#modal h3{font-size:30px;font-weight:900;animation:wobble 1s .3s}
+@keyframes wobble{0%,100%{transform:none}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+
+/* 紙吹雪 */
+.confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:20;pointer-events:none;border-radius:2px}
+
+/* 戻るボタン */
+.back{position:fixed;top:14px;left:14px;z-index:5}
+</style>
+</head>
+<body>
+
+<!-- 背景 -->
+<div id="bg"></div>
+
+<!-- タイトル -->
+<section id="title" class="screen active">
+  <h1 id="logo"></h1>
+  <p class="subtitle">TIC TAC TOE</p>
+  <div class="stagger" style="display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:10px">
+    <button class="btn" data-go="pvp">対人対戦</button>
+    <button class="btn alt" data-go="diff">COM対戦</button>
+    <button class="btn warn" data-go="tutorial">チュートリアル</button>
+    <button class="btn ghost" data-go="pvp-howto">あそびかた</button>
+  </div>
+</section>
+
+<!-- 難易度選択 -->
+<section id="diff" class="screen">
+  <h2 class="screen-title">COMの強さ</h2>
+  <button class="btn alt" data-level="easy">かんたん</button>
+  <button class="btn" data-level="normal">ふつう</button>
+  <button class="btn warn" data-level="hard">むずかしい</button>
+  <button class="btn ghost small back-title">もどる</button>
+</section>
+
+<!-- ゲーム -->
+<section id="game" class="screen">
+  <div class="hud">
+    <button class="btn ghost small back-title" style="padding:8px 14px;font-size:13px">タイトル</button>
+    <div class="score">
+      <div><span id="lblX">X</span><b id="scX">0</b></div>
+      <div><span>引分</span><b id="scD">0</b></div>
+      <div><span id="lblO">O</span><b id="scO">0</b></div>
+    </div>
+  </div>
+  <div id="status"></div>
+  <div class="board-wrap" id="gameWrap"><div class="board" id="gameBoard"></div></div>
+  <button class="btn ghost small" id="resetBtn">リセット</button>
+</section>
+
+<!-- チュートリアル -->
+<section id="tutorial" class="screen">
+  <h2 class="screen-title">チュートリアル</h2>
+  <div class="board-wrap mini" id="tutWrap"><div class="board" id="tutBoard"></div></div>
+  <div class="desc" id="tutText"></div>
+  <div class="dots" id="tutDots"></div>
+  <div class="tut-nav">
+    <button class="btn ghost small" id="tutPrev">まえへ</button>
+    <button class="btn small" id="tutNext">つぎへ</button>
+  </div>
+  <button class="btn ghost small back-title">タイトルへ</button>
+</section>
+
+<!-- あそびかた -->
+<section id="pvp-howto" class="screen">
+  <h2 class="screen-title">あそびかた</h2>
+  <div class="desc" style="width:min(84vw,340px)">
+    交互にマスをタップしてマークを置きます。先攻はX、後攻はO。<br><br>
+    縦・横・斜めのどれかに3つ揃えたら勝ち。マスが埋まって揃わなければ引き分けです。
+  </div>
+  <button class="btn ghost small back-title">もどる</button>
+</section>
+
+<!-- 結果 -->
+<div id="modal">
+  <div class="box">
+    <h3 id="modalTitle"></h3>
+    <p id="modalSub" style="opacity:.8"></p>
+    <button class="btn" id="againBtn">もう一度</button>
+    <button class="btn ghost small back-title">タイトルへ</button>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const WIN = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const XS = '<svg viewBox="0 0 100 100"><line pathLength="1" class="d" x1="22" y1="22" x2="78" y2="78"/><line pathLength="1" class="d" x1="78" y1="22" x2="22" y2="78" style="animation-delay:.25s"/></svg>';
+const OS = '<svg viewBox="0 0 100 100"><circle pathLength="1" class="d" cx="50" cy="50" r="30"/></svg>';
+
+/* ---------- 背景・ロゴ ---------- */
+(function initDecor(){
+  const bg = $('#bg');
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span');
+    s.className = 'bgmark';
+    s.textContent = i % 2 ? '○' : '×';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (30 + Math.random() * 60) + 'px';
+    s.style.animationDuration = (10 + Math.random() * 12) + 's';
+    s.style.animationDelay = (-Math.random() * 15) + 's';
+    bg.appendChild(s);
+  }
+  const logo = $('#logo');
+  '○×ゲーム'.split('').forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    s.style.animationDelay = (i * 0.12) + 's';
+    logo.appendChild(s);
+  });
+})();
+
+/* ---------- 音（WebAudio） ---------- */
+let actx = null;
+function beep(freq = 660, dur = 0.12, type = 'sine') {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.15, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+
+/* ---------- 画面遷移 ---------- */
+let currentScreen = 'title';
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  currentScreen = id;
+  closeModal();
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+  beep(520); const g = b.dataset.go;
+  if (g === 'pvp') startGame('pvp');
+  else if (g === 'diff') show('diff');
+  else if (g === 'tutorial') startTutorial();
+  else if (g === 'pvp-howto') show('pvp-howto');
+});
+document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => startGame('com', b.dataset.level));
+document.querySelectorAll('.back-title').forEach(b => b.onclick = () => { stopTutorialTimers(); show('title'); });
+
+/* ---------- ボード生成 ---------- */
+function buildBoard(el, interactive, onClick) {
+  el.innerHTML = '';
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement('button');
+    b.className = 'cell';
+    if (interactive) b.onclick = () => onClick(i);
+    el.appendChild(b);
+    cells.push(b);
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'winline');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  const line = document.createElementNS(ns, 'line');
+  line.setAttribute('pathLength', '1');
+  svg.appendChild(line);
+  el.parentElement.appendChild(svg);
+  return { el, cells, svg, line };
+}
+function clearBoard(b) {
+  b.cells.forEach(c => { c.className = 'cell'; c.innerHTML = ''; c.disabled = false; });
+  b.svg.classList.remove('on');
+  b.el.classList.remove('shake');
+}
+function setMark(b, i, mark) {
+  const c = b.cells[i];
+  c.className = 'cell pop ' + (mark === 'X' ? 'x' : 'o');
+  c.innerHTML = mark === 'X' ? XS : OS;
+}
+function center(i) { return [(i % 3) * 33.33 + 16.67, Math.floor(i / 3) * 33.33 + 16.67]; }
+function showWinLine(b, combo) {
+  const [x1, y1] = center(combo[0]), [x2, y2] = center(combo[2]);
+  Object.assign(b.line, {});
+  b.line.setAttribute('x1', x1); b.line.setAttribute('y1', y1);
+  b.line.setAttribute('x2', x2); b.line.setAttribute('y2', y2);
+  requestAnimationFrame(() => b.svg.classList.add('on'));
+}
+
+/* ---------- 勝敗判定 ---------- */
+function winner(b) {
+  for (const c of WIN) {
+    const [a, m, n] = c;
+    if (b[a] && b[a] === b[m] && b[a] === b[n]) return { mark: b[a], combo: c };
+  }
+  return null;
+}
+
+/* ---------- COM思考（ミニマックス） ---------- */
+function minimax(b, turn, depth) {
+  const w = winner(b);
+  if (w) return w.mark === 'O' ? 10 - depth : depth - 10;
+  if (b.every(Boolean)) return 0;
+  let best = turn === 'O' ? -Infinity : Infinity;
+  for (let i = 0; i < 9; i++) {
+    if (b[i]) continue;
+    b[i] = turn;
+    const s = minimax(b, turn === 'O' ? 'X' : 'O', depth + 1);
+    b[i] = null;
+    best = turn === 'O' ? Math.max(best, s) : Math.min(best, s);
+  }
+  return best;
+}
+function bestMove(b) {
+  let bestS = -Infinity, mv = -1;
+  for (let i = 0; i < 9; i++) {
+    if (b[i]) continue;
+    b[i] = 'O';
+    const s = minimax(b, 'X', 1);
+    b[i] = null;
+    if (s > bestS) { bestS = s; mv = i; }
+  }
+  return mv;
+}
+function randomMove(b) {
+  const empty = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+function pickMove() {
+  if (game.diff === 'easy') return randomMove(game.board);
+  if (game.diff === 'normal') return Math.random() < 0.6 ? bestMove(game.board) : randomMove(game.board);
+  return bestMove(game.board);
+}
+
+/* ---------- ゲーム ---------- */
+const game = { mode: 'pvp', diff: 'normal', board: [], turn: 'X', over: false, busy: false, round: 0, score: { X: 0, O: 0, D: 0 } };
+const gameB = buildBoard($('#gameBoard'), true, humanClick);
+
+function labels() {
+  return game.mode === 'com' ? { X: 'あなた', O: 'COM' } : { X: 'X', O: 'O' };
+}
+function startGame(mode, diff = 'normal') {
+  game.mode = mode; game.diff = diff;
+  game.score = { X: 0, O: 0, D: 0 };
+  game.round = 0;
+  const l = labels();
+  $('#lblX').textContent = l.X; $('#lblO').textContent = l.O;
+  updateScore(false);
+  show('game');
+  setTimeout(() => newRound(), 450);
+}
+function newRound() {
+  closeModal();
+  clearBoard(gameB);
+  game.board = Array(9).fill(null);
+  game.over = false; game.busy = false;
+  game.turn = game.round % 2 === 0 ? 'X' : 'O';   // 先攻を交互に
+  game.round++;
+  updateStatus();
+  if (game.mode === 'com' && game.turn === 'O') cpuTurn();
+}
+function updateStatus(extra) {
+  const st = $('#status');
+  st.classList.remove('pulse');
+  if (extra) { st.textContent = extra; return; }
+  const l = labels();
+  if (game.mode === 'com') {
+    if (game.turn === 'X') st.textContent = 'あなたの番（X）';
+    else { st.textContent = 'COMが考え中…'; st.classList.add('pulse'); }
+  } else {
+    st.textContent = game.turn + ' の番';
+  }
+}
+function updateScore(bump = true) {
+  const set = (id, v) => {
+    const el = $(id);
+    el.textContent = v;
+    if (bump) { el.parentElement.classList.remove('bump'); void el.parentElement.offsetWidth; el.parentElement.classList.add('bump'); }
+  };
+  set('#scX', game.score.X); set('#scO', game.score.O); set('#scD', game.score.D);
+}
+
+function humanClick(i) {
+  if (game.busy || game.over || game.board[i]) return;
+  if (game.mode === 'com' && game.turn !== 'X') return;
+  play(i);
+}
+function cpuTurn() {
+  game.busy = true;
+  updateStatus();
+  $('#gameWrap').classList.add('thinking');
+  setTimeout(() => {
+    $('#gameWrap').classList.remove('thinking');
+    game.busy = false;
+    if (game.over) return;
+    play(pickMove());
+  }, 650 + Math.random() * 500);
+}
+function play(i) {
+  const m = game.turn;
+  game.board[i] = m;
+  setMark(gameB, i, m);
+  beep(m === 'X' ? 740 : 500, 0.12, 'triangle');
+  const w = winner(game.board);
+  if (w) return endGame(w);
+  if (game.board.every(Boolean)) return endGame(null);
+  game.turn = m === 'X' ? 'O' : 'X';
+  if (game.mode === 'com' && game.turn === 'O') return cpuTurn();
+  updateStatus();
+}
+function endGame(w) {
+  game.over = true;
+  const st = $('#status');
+  let title, sub;
+  if (w) {
+    showWinLine(gameB, w.combo);
+    game.score[w.mark]++;
+    const l = labels();
+    if (game.mode === 'com' && w.mark === 'X') {
+      title = '勝利！ 🎉'; sub = 'あなたの勝ちです';
+      confetti(90);
+    } else if (game.mode === 'com') {
+      title = '敗北…'; sub = 'COMの勝ちです';
+    } else {
+      title = w.mark + ' の勝ち！ 🎉'; sub = w.mark === 'X' ? 'Xが3つ揃えました' : 'Oが3つ揃えました';
+      confetti(90);
+    }
+    updateStatus(title.replace(' 🎉', '') + ' ✨');
+    beep(880, 0.3, 'square');
+  } else {
+    game.score.D++;
+    gameB.el.classList.remove('shake'); void gameB.el.offsetWidth;
+    gameB.el.classList.add('shake');
+    title = '引き分け'; sub = 'もう一度挑戦しましょう';
+    updateStatus('引き分け');
+    beep(300, 0.25, 'sawtooth');
+  }
+  updateScore(true);
+  setTimeout(() => openModal(title, sub), 1300);
+}
+
+/* ---------- モーダル ---------- */
+function openModal(t, s) {
+  $('#modalTitle').textContent = t;
+  $('#modalSub').textContent = s;
+  $('#modal').classList.add('show');
+}
+function closeModal() { $('#modal').classList.remove('show'); }
+$('#againBtn').onclick = () => { beep(600); newRound(); };
+$('#resetBtn').onclick = () => { beep(400); startGame(game.mode, game.diff); };
+
+/* ---------- 紙吹雪 ---------- */
+function confetti(n) {
+  const colors = ['#ff6b6b', '#ffd43b', '#4dabf7', '#51cf66', '#cc5de8', '#ff922b'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    document.body.appendChild(c);
+    const dx = (Math.random() - 0.5) * 300;
+    const anim = c.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx}px, 110vh) rotate(${720 + Math.random() * 720}deg)`, opacity: 0.9 }
+    ], { duration: 1800 + Math.random() * 1600, delay: Math.random() * 400, easing: 'cubic-bezier(.2,.6,.4,1)' });
+    anim.onfinish = () => c.remove();
+  }
+}
+
+/* ---------- チュートリアル ---------- */
+const STEPS = [
+  { text: 'マスをタップしてマークを置きます。先攻はX、後攻はO。交互に置いていきます。', moves: [[4, 'X'], [0, 'O']] },
+  { text: '縦・横・斜めのどれかに3つ揃えたら勝ちです。ここでは斜めに揃えました！', moves: [[0, 'X'], [1, 'O'], [4, 'X'], [2, 'O'], [8, 'X']], win: [0, 4, 8] },
+  { text: 'Xがあと1つで3つ揃います。ハイライトのマスに置いて止めましょう。（対戦で試してみてね）', moves: [[0, 'X'], [4, 'O'], [1, 'X']], hl: [2] }
+];
+const tutB = buildBoard($('#tutBoard'), false);
+let tutStep = 0, tutTimers = [];
+function stopTutorialTimers() { tutTimers.forEach(clearTimeout); tutTimers = []; }
+function startTutorial() {
+  tutStep = 0;
+  show('tutorial');
+  $('#tutDots').innerHTML = STEPS.map(() => '<i></i>').join('');
+  renderTut();
+}
+function renderTut() {
+  stopTutorialTimers();
+  const s = STEPS[tutStep];
+  clearBoard(tutB);
+  $('#tutText').textContent = s.text;
+  [...$('#tutDots').children].forEach((d, i) => d.classList.toggle('on', i === tutStep));
+  $('#tutPrev').disabled = tutStep === 0;
+  $('#tutPrev').style.opacity = tutStep === 0 ? .4 : 1;
+  $('#tutNext').textContent = tutStep === STEPS.length - 1 ? 'タイトルへ' : 'つぎへ';
+  s.moves.forEach(([i, m], k) => {
+    tutTimers.push(setTimeout(() => {
+      setMark(tutB, i, m);
+      beep(m === 'X' ? 740 : 500, 0.1, 'triangle');
+    }, 400 + k * 650));
+  });
+  const endT = 400 + s.moves.length * 650;
+  if (s.win) tutTimers.push(setTimeout(() => showWinLine(tutB, s.win), endT));
+  if (s.hl) s.hl.forEach(i => tutTimers.push(setTimeout(() => tutB.cells[i].classList.add('hl'), endT)));
+  tutTimers.push(setTimeout(() => {}, endT));
+}
+$('#tutNext').onclick = () => {
+  if (tutStep === STEPS.length - 1) { stopTutorialTimers(); show('title'); return; }
+  tutStep++; renderTut();
+};
+$('#tutPrev').onclick = () => { if (tutStep > 0) { tutStep--; renderTut(); } };
+</script>
+</body>
+</html>
