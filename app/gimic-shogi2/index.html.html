@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ギミック将棋2</title>
+<meta name="claude:search" content="将棋のブラウザゲーム。タイトル画面から二人対戦かコンピューター対戦を選べる。待機、熟成、密書、成り予約の特殊ルールと、二歩や打ち歩詰めなどの禁じ手を搭載。コンピューターは難易度を選べて、対局を重ねるごとに駒の評価が学習される。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c1712;--paper:#f2ead8;--kaya:#d8b47a;--red:#b33a2a;--mute:#6f6150;--gold:#e0b050;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow-x:hidden;background:radial-gradient(circle at 20% 0%,#3d2f22,#1d1712 72%);color:var(--paper);font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+[hidden]{display:none!important}
+button{font:inherit;padding:9px 14px;border-radius:7px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;transition:transform .15s,background .2s}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.ghost{background:transparent;color:inherit;border-color:#bda98a88}
+button.big{font-size:1.15rem;padding:14px 26px;min-width:220px}
+
+/* ---------- screens ---------- */
+.screen{min-height:100vh;position:relative}
+.screen.in{animation:fadeIn .5s ease both}
+#title{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden}
+.petals{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.petal{position:absolute;top:-30px;width:14px;height:10px;border-radius:80% 0 80% 0;background:#e8a9a0;opacity:.7;animation:fall linear infinite}
+#ttl{font-size:clamp(2.2rem,8vw,4.2rem);letter-spacing:.14em;font-weight:800;margin:0 0 6px;display:flex;flex-wrap:wrap;justify-content:center}
+#ttl span{display:inline-block;opacity:0;animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+#ttl span.n{letter-spacing:0;color:var(--gold)}
+.tag{color:#c9b796;margin:8px 0 34px;font-size:.95rem;line-height:1.8;opacity:0;animation:fadeIn 1s .9s forwards}
+.menu{display:flex;flex-direction:column;gap:12px;align-items:center;opacity:0;animation:fadeIn .8s 1.2s forwards}
+.diff{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:14px;animation:fadeIn .4s both}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.stats{font-size:.72rem;color:#bda98a;opacity:.8;margin:18px 0 0}
+.datarow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.datarow button{font-size:.72rem;padding:5px 10px}
+#dataText{width:min(92vw,420px);height:90px;font-size:.66rem;margin-top:8px;background:#fff1;color:inherit;border:1px solid #bda98a66;border-radius:6px;padding:6px}
+#dataMsg{font-size:.7rem;color:#bda98a;margin:6px 0 0;min-height:1em}
+.check-line{font-size:.85rem;color:#bda98a}
+
+/* ---------- game ---------- */
+#game header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;max-width:1000px;margin:0 auto}
+#game h2{margin:0;font-size:1.2rem;letter-spacing:.1em}
+main{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start;max-width:1000px;margin:0 auto;padding:0 14px 30px}
+.board-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.label{font-size:.8rem;color:#bda98a;letter-spacing:.06em}
+#board{--cell:min(9.5vw,58px);display:grid;grid-template-columns:repeat(9,var(--cell));border:2px solid var(--ink);background:linear-gradient(135deg,#e2c28a,#cfa868);box-shadow:0 14px 36px #000a}
+.cell{width:var(--cell);height:var(--cell);border:1px solid #6b4f2a55;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;box-sizing:border-box;transition:background .2s}
+.cell:hover{background:#ffffff1c}
+.cell.last{background:#ffffff38}
+.cell.sel{background:#b33a2a2e;outline:2px solid var(--red);outline-offset:-2px}
+.cell.chk{animation:danger 1.1s ease-in-out infinite}
+.cell.tgt::after{content:"";width:24%;height:24%;border-radius:50%;background:#b33a2acc;position:absolute;animation:breathe 1.4s ease-in-out infinite}
+.pc{font-size:calc(var(--cell)*.5);color:var(--ink);font-weight:800;line-height:1;user-select:none;display:inline-block}
+.pc.pr{color:var(--red)}
+.pc.w{rotate:180deg}
+.pc.drop{animation:drop .45s cubic-bezier(.2,.9,.3,1.3) both}
+.pc.land{animation:land .35s ease-out both}
+.cell.hit::before{content:"";position:absolute;inset:0;border-radius:4px;background:radial-gradient(circle,#fff8 0,#b33a2a88 60%,transparent 70%);animation:boom .6s ease-out both;pointer-events:none}
+.hand{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:50px;max-width:540px}
+.hp,.hp-hidden{background:#2e261e;color:var(--paper);border:1px solid #6b5a44;padding:4px 10px;border-radius:6px;font:inherit;font-size:1.05rem;display:inline-flex;flex-direction:column;align-items:center;cursor:pointer}
+.hp.ready{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.hp small,.hp-hidden small{font-size:.6rem;color:#bda98a}
+.hp:disabled{opacity:.55;cursor:default}
+.hp-hidden{cursor:default;border-style:dashed}
+.hp.in,.hp-hidden.in{animation:pop .35s cubic-bezier(.2,.9,.3,1.4) both}
+.empty{color:#8c7b64;font-size:.8rem;align-self:center}
+aside{flex:1 1 280px;max-width:340px;background:var(--paper);color:var(--ink);border-radius:12px;padding:16px;box-shadow:0 12px 32px #0008}
+#status{font-size:1.1rem;font-weight:800;margin-bottom:10px;min-height:1.6em}
+#status.think::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ctrl button{background:var(--ink);color:var(--paper)}
+.ctrl button.ghost{background:transparent;color:inherit;border-color:#8c7b6499}
+.notes{font-size:.78rem;color:var(--mute);line-height:1.75;border-top:1px solid #0002;padding-top:10px}
+.notes b{color:var(--ink)}
+ol#log{font-size:.85rem;max-height:220px;overflow:auto;padding-left:1.6em;margin:8px 0 0}
+ol#log li{animation:fadeIn .4s both}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:10;animation:fadeIn .25s both}
+.box{background:var(--paper);color:var(--ink);padding:26px 24px;border-radius:12px;text-align:center;min-width:260px;animation:modalPop .4s cubic-bezier(.2,.9,.3,1.2) both}
+.box h3{margin:0 0 8px;font-size:1.4rem;letter-spacing:.08em}
+.box p{margin:0 0 14px;color:var(--mute)}
+.box .ctrl{justify-content:center}
+.box .ctrl button{background:var(--ink);color:var(--paper)}
+
+/* ---------- keyframes ---------- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(30px) rotate(-6deg)}to{opacity:1;transform:none}}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(90px,110vh) rotate(540deg)}}
+@keyframes drop{0%{opacity:0;transform:translateY(-22px) scale(1.2)}100%{opacity:1;transform:none}}
+@keyframes land{0%{transform:scale(1.4)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes boom{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes danger{0%,100%{background:#b33a2a24}50%{background:#b33a2a66}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.25);opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes modalPop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}
+.cell.gfrom{box-shadow:inset 0 0 0 3px #7ec8ff;animation:guideFrom 1.2s ease-in-out infinite}
+.cell.gto::after{content:"";width:34%;height:34%;border-radius:50%;background:#7ec8ff;position:absolute;animation:breathe 1.2s ease-in-out infinite}
+.cell.gto::before{content:"▶";position:absolute;top:1px;right:3px;font-size:calc(var(--cell)*.26);color:#7ec8ff;text-shadow:0 0 6px #000;animation:nudge 1s ease-in-out infinite}
+.cell.advf{box-shadow:inset 0 0 0 3px var(--gold);animation:guideFrom 1s ease-in-out infinite}
+.cell.advt{box-shadow:inset 0 0 0 3px var(--gold);background:#e0b05044}
+#tutcard,#advice{background:#fff8;border:1px solid #0002;border-radius:10px;padding:12px;margin-bottom:12px;animation:modalPop .4s both}
+#tutcard .step,#advice .step{font-size:.72rem;color:var(--mute);letter-spacing:.1em}
+#tutcard p,#advice p{margin:6px 0 10px;line-height:1.75;font-size:.92rem}
+#tutcard button{background:var(--ink);color:var(--paper)}
+.helpbtn{width:40px;height:40px;border-radius:50%;padding:0;font-size:1.15rem;font-weight:800;display:inline-grid;place-items:center;animation:bob 2.4s ease-in-out infinite;border-color:#bda98a88}
+.help-grid{display:grid;gap:10px;max-width:540px;text-align:left;margin-bottom:14px}
+.help-item{background:#fff8;border-radius:10px;padding:10px 12px;animation:modalPop .5s both;display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
+.help-item b{display:block;margin-bottom:2px}
+.help-item i{font-style:normal;flex:0 0 auto;width:30px;height:30px;border-radius:6px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:.95rem;animation:bob 2s ease-in-out infinite}
+.box.help{max-width:580px;width:92vw}
+@keyframes guideFrom{0%,100%{box-shadow:inset 0 0 0 3px #7ec8ff55}50%{box-shadow:inset 0 0 0 3px #7ec8ffff}}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#boardwrap{position:relative}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:.6}
+.fx-ptr,.fx-gh,.fx-x{position:absolute;transform:translate(-50%,-50%);transition:left .9s cubic-bezier(.4,0,.2,1),top .9s cubic-bezier(.4,0,.2,1),opacity .3s}
+.fx-ptr{font-size:34px;opacity:0;filter:drop-shadow(0 3px 4px #000a)}
+.fx-ptr.tap{animation:tap .4s ease}
+.fx-gh{font-weight:800;font-size:calc(var(--cell)*.46);line-height:1.05;background:var(--paper);color:var(--ink);padding:.12em .3em .18em;clip-path:polygon(50% 0,96% 14%,100% 100%,0 100%,4% 14%);opacity:0;white-space:nowrap}
+.fx-x{color:#ff6b5b;font-size:calc(var(--cell)*.7);font-weight:900;opacity:0;text-shadow:0 0 8px #000;animation:xpop .5s both}
+#bubble{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);width:min(94%,430px);background:rgba(28,23,18,.6);color:#f8f1e1;border:1px solid #f2ead855;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border-radius:12px;padding:12px 14px;z-index:6;pointer-events:none;animation:bubbleIn .5s both;box-shadow:0 8px 24px #0006}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:9px solid transparent;border-top-color:rgba(28,23,18,.6);border-bottom:0}
+#bubble .bstep{font-size:.7rem;letter-spacing:.1em;opacity:.8}
+#bubble p{margin:4px 0 8px;line-height:1.7;font-size:.92rem}
+#bubble p.ok{color:#f5d27a;font-weight:800}
+#bubble button{pointer-events:auto;background:#f2ead8;color:var(--ink);border-color:#f2ead8}
+@keyframes tap{0%,100%{rotate:0deg}50%{rotate:-16deg}}
+@keyframes xpop{from{scale:.3}to{scale:1}}
+@keyframes bubbleIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.overlay{touch-action:none;overscroll-behavior:contain}
+.box{touch-action:pan-y;max-height:88vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.modetag{font-size:.72rem;letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:#7ec8ff22;color:#9fd8ff;border:1px solid #7ec8ff66;margin-left:12px;animation:fadeIn .6s both}
+.namerow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px;font-size:.72rem;color:#bda98a}
+.namerow select{font:inherit;font-size:.72rem;padding:3px 6px;border-radius:6px;background:#2e261e;color:var(--paper);border:1px solid #6b5a44}
+.pc.slide{animation:slide .5s cubic-bezier(.25,.8,.3,1) both}
+@keyframes slide{from{transform:translate(var(--sx),var(--sy))}to{transform:translate(0,0)}}
+.label.won{color:#f5d27a;font-weight:800;text-shadow:0 0 10px #f5d27a66}
+.label.lost{opacity:.45}
+.resultbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;width:min(92vw,540px);padding:8px 12px;border-radius:10px;background:#2e261e;border:1px solid #6b5a44;animation:modalPop .4s both}
+.rb-txt{font-weight:800;color:#f5d27a;letter-spacing:.04em}
+.rb-txt.lose{color:#9fb4c8}
+.rb-txt.draw{color:#d8cfbf}
+.rb-btns{display:flex;gap:6px;flex-wrap:wrap}
+.rb-btns button{font-size:.8rem;padding:6px 10px}
+.box.result{min-width:280px;padding:30px 26px 22px}
+.box.result.win{background:linear-gradient(170deg,#fbe9b4,#f2ead8 60%)}
+.box.result.lose{background:linear-gradient(170deg,#d7e1ea,#eef1f3 60%)}
+.box.result.draw{background:linear-gradient(170deg,#e4e0d8,#f2ead8 60%)}
+.stamp{width:96px;height:96px;margin:0 auto 12px;border:5px solid;border-radius:14px;display:grid;place-items:center;font-size:3rem;font-weight:900;line-height:1;animation:stampIn .6s cubic-bezier(.2,1.6,.4,1) both .15s}
+.box.result.win .stamp{color:#c8392b;border-color:#c8392b;text-shadow:0 0 14px #c8392b44}
+.box.result.lose .stamp{color:#4a5a6a;border-color:#4a5a6a}
+.box.result.draw .stamp{color:#6f6150;border-color:#6f6150}
+.box.result h3{font-size:1.5rem;color:var(--ink)}
+@keyframes stampIn{from{opacity:0;transform:scale(2.2) rotate(-14deg)}to{opacity:1;transform:scale(1) rotate(-6deg)}}
+.adv-line{animation:advIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes advIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.hp,.hp-hidden,.pc{white-space:nowrap}
+.pc.l2{font-size:calc(var(--cell)*.3);letter-spacing:-.04em}
+.cell.reach::after{content:"";width:20%;height:20%;border-radius:50%;background:#7ec8ff;position:absolute;animation:breathe 1.2s ease-in-out infinite}
+#boardwrap.shake{animation:shake .45s ease}
+.sfx{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8}
+.sfx-t{position:relative;font-size:clamp(1.1rem,4vw,1.9rem);font-weight:800;letter-spacing:.1em;padding:.35em .9em;border-radius:10px;background:rgba(28,23,18,.72);color:#f5d27a;border:1px solid #f5d27a88;white-space:nowrap;animation:sfxIn 1.6s ease both}
+.sfx-p{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#f5d27a;animation:sfxP 1.1s ease-out both}
+.sfx.rev .sfx-t{color:#f2ead8}.sfx.rev .sfx-p{background:#f2ead8}
+.sfx.pass .sfx-t{color:#7ec8ff;border-color:#7ec8ff88}.sfx.pass .sfx-p{background:#7ec8ff}
+.sfx.res .sfx-t{color:#9be08a;border-color:#9be08a88}.sfx.res .sfx-p{background:#9be08a}
+.sfx.ban .sfx-t{color:#ff8a7a;border-color:#ff8a7a88}.sfx.ban .sfx-p{background:#ff8a7a}
+@keyframes sfxIn{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@keyframes sfxP{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+
+<section id="title" class="screen in">
+  <div class="petals" id="petals"></div>
+  <h1 id="ttl" aria-label="ギミック将棋2"></h1>
+  <p class="tag">ふつうの将棋に、ひと手の迷いを足した対局。<br>禁じ手と特殊ルールが、読みを深くします。</p>
+  <div class="menu" id="menu">
+    <button class="big" id="mTut">チュートリアル</button>
+    <button class="big" id="mPvp">二人で対戦</button>
+    <button class="big" id="mAi">対コンピューター</button>
+  </div>
+  <div class="diff" id="diff" hidden>
+    <p class="check-line">難易度を選んでください</p>
+    <div class="row">
+      <button data-l="1">初級</button>
+      <button data-l="2">中級</button>
+      <button data-l="3">上級</button>
+    </div>
+    <label class="check-line"><input type="checkbox" id="second"> 後手で挑戦する</label>
+    <button class="ghost" id="back">戻る</button>
+  </div>
+  <div class="spbox">
+    <button class="ghost" id="spOpen">助言AIを学習させる</button>
+    <div class="datarow" id="spMenu" hidden>
+      <button class="ghost" id="mSp3">COM対助言AI 3局</button>
+      <button class="ghost" id="mSp10">COM対助言AI 10局</button>
+      <button class="ghost" id="spBack">戻る</button>
+    </div>
+  </div>
+  <div class="namerow">
+    <span>人間側の呼び方</span>
+    <select id="nameHum"><option>あなた</option><option>プレイヤー</option><option>先手</option></select>
+    <span>相手側の呼び方</span>
+    <select id="nameOpp"><option>COM</option><option>AI</option><option>相手</option><option>後手</option></select>
+  </div>
+  <p class="stats" id="stats"></p>
+  <div class="datarow">
+    <button class="ghost" id="exportBtn">学習データを書き出す</button>
+    <button class="ghost" id="importBtn">学習データを読み込む</button>
+    <button class="ghost" id="pasteBtn">貼り付けて読み込む</button>
+    <button class="ghost" id="reset">学習データを消去</button>
+  </div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <textarea id="dataText" hidden placeholder="ここに学習データを貼り付けます"></textarea>
+  <div class="datarow" id="pasteRow" hidden><button id="pasteGo">この内容を読み込む</button></div>
+  <p id="dataMsg"></p>
+</section>
+
+<section id="game" class="screen" hidden>
+  <header>
+    <h2>ギミック将棋2</h2>
+    <span class="modetag" id="modeTag" hidden>チュートリアルモード</span>
+    <div class="ctrl" style="margin:0">
+      <button class="ghost" id="resign">投了</button>
+      <button class="ghost" id="toTitle">タイトルへ</button>
+      <button class="helpbtn ghost" id="help" aria-label="機能解説">？</button>
+    </div>
+  </header>
+  <main>
+    <section class="board-col">
+      <div id="resultbar" class="resultbar" hidden></div>
+      <div class="label" id="lbl1">後手（上）</div>
+      <div class="hand" id="hand1"></div>
+      <div id="boardwrap">
+        <div id="bubble" hidden></div>
+        <div id="board"></div>
+        <div id="fx"></div>
+      </div>
+      <div class="hand" id="hand0"></div>
+      <div class="label" id="lbl0">先手（下）</div>
+    </section>
+    <aside>
+      <div id="tutcard" hidden></div>
+      <div id="advice" hidden></div>
+      <div id="status"></div>
+      <div class="ctrl">
+        <button id="pass">待機</button>
+        <button id="open">密書を開く</button>
+        <button id="advise" class="ghost">助言AIを見る</button>
+      </div>
+      <div class="notes">
+        <b>待機</b>：王に王手がかかっていない時だけ、手番を消費してパスできます（一局一回）。<br>
+        <b>熟成</b>：取った駒は、自分の手番を3回見送った後に成った状態で打てます（玉・金は対象外）。<br>
+        <b>密書</b>：開始時に銀を一枚伏せ、手番を使って盤に開けます。王手にはできません。<br>
+        <b>成り予約</b>：成らずに敵陣へ入った駒は、次に動くとき、どこへ動いても成れます。<br>
+        <b>禁じ手</b>：二歩、行き所のない駒、打ち歩詰め、王手の放置。
+      </div>
+      <ol id="log"></ol>
+    </aside>
+  </main>
+</section>
+
+<div id="modal" class="overlay" hidden></div>
+<div id="helpov" class="overlay" hidden>
+  <div class="box help">
+    <h3>機能解説</h3>
+    <div class="help-grid" id="helpgrid"></div>
+    <div class="ctrl"><button id="helpClose">閉じる</button></div>
+  </div>
+</div>
+<div id="promo" class="overlay" hidden>
+  <div class="box">
+    <h3>成りますか？</h3>
+    <div class="ctrl">
+      <button id="yes">成る</button>
+      <button id="no" class="ghost">成らない</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 基本データ ================= */
+const KJ='一二三四五六七八九';
+const BN={K:'玉',R:'飛',B:'角',G:'金',S:'銀',N:'桂',L:'香',P:'歩'};
+const PN={R:'竜',B:'馬',S:'成銀',N:'成桂',L:'成香',P:'と'};
+const VAL={K:0,R:900,B:800,G:550,S:500,N:400,L:350,P:100};
+const PV={R:1150,B:1000,S:550,N:550,L:550,P:550};
+const AG=new Set(['R','B','S','N','L','P']);
+const CP=new Set(['R','B','S','N','L','P']);
+const O8=[[1,0],[-1,0],[0,1],[0,-1]], DG=[[1,1],[1,-1],[-1,1],[-1,-1]], A8=O8.concat(DG);
+const zone=(s,r)=>s===0?r<=2:r>=6;
+const mustP=(t,pr,s,r)=>!pr&&((t==='P'||t==='L')&&(s===0?r===0:r===8)||(t==='N'&&(s===0?r<=1:r>=7)));
+const pn=p=>p.t==='K'?(p.s===0?'玉':'王'):(p.p?PN[p.t]:BN[p.t]);
+const sq=(r,c)=>(9-c)+KJ[r];
+/* 呼び方：人間側と相手側。保存・書き出し・読み込みの対象。 */
+const NAME_OPTS={hum:['あなた','プレイヤー','先手'],opp:['COM','AI','相手','後手']};
+const NKEY='gs2-names-v1';
+let NAMES=(()=>{try{const v=JSON.parse(localStorage.getItem(NKEY));if(v&&NAME_OPTS.hum.includes(v.hum)&&NAME_OPTS.opp.includes(v.opp))return v;}catch(e){}return{hum:'あなた',opp:'COM'};})();
+function saveNames(){try{localStorage.setItem(NKEY,JSON.stringify(NAMES));}catch(e){}}
+/* 手番の側の名前。人間側と相手側は、対局の役割で決まる。 */
+function nameOf(s){
+  if(G.mode==='sp')return s===0?'助言AI':'COM';
+  if(G.mode==='ai'&&G.ai!==null&&G.ai!==undefined)return s===G.ai?NAMES.opp:NAMES.hum;
+  return s===0?NAMES.hum:NAMES.opp;
+}
+const sn=s=>nameOf(s);
+const $=id=>document.getElementById(id);
+const cl=S=>({B:S.B.map(r=>r.map(p=>p&&{...p})),H:S.H.map(h=>h.map(x=>({...x}))),rsv:[...S.rsv],pas:[...S.pas],T:[...S.T],win:S.win??null});
+const aged=(S,s,h)=>AG.has(h.t)&&S.T[s]>=h.at+4;
+
+/* ================= 学習データ ================= */
+const LKEY='gs2-learn-v2';
+let LRN;
+function loadLearn(){
+  try{LRN=JSON.parse(localStorage.getItem(LKEY))||null;}catch(e){LRN=null;}
+  if(!LRN)LRN={W:{R:1,B:1,G:1,S:1,N:1,L:1,P:1},g:0,w:0,l:0};
+}
+function saveLearn(){try{localStorage.setItem(LKEY,JSON.stringify(LRN));}catch(e){}}
+loadLearn();
+
+/* ================= 盤面ロジック ================= */
+function raw(b,r,c){
+  const p=b[r][c],d=p.s===0?-1:1,out=[];
+  const add=(x,y)=>{
+    if(x<0||x>8||y<0||y>8)return false;
+    const q=b[x][y];
+    if(!q){out.push([x,y]);return true;}
+    if(q.s!==p.s)out.push([x,y]);
+    return false;
+  };
+  const steps=L=>L.forEach(([dr,dc])=>add(r+dr,c+dc));
+  const slide=L=>L.forEach(([dr,dc])=>{let x=r+dr,y=c+dc;while(add(x,y)){x+=dr;y+=dc;}});
+  const gold=[[d,0],[d,-1],[d,1],[0,-1],[0,1],[-d,0]];
+  if(p.p&&!['K','G','R','B'].includes(p.t)){steps(gold);return out;}
+  switch(p.t){
+    case 'K':steps(A8);break;
+    case 'R':slide(O8);if(p.p)steps(DG);break;
+    case 'B':slide(DG);if(p.p)steps(O8);break;
+    case 'G':steps(gold);break;
+    case 'S':steps([[d,0],[d,-1],[d,1],[-d,-1],[-d,1]]);break;
+    case 'N':steps([[2*d,-1],[2*d,1]]);break;
+    case 'L':slide([[d,0]]);break;
+    case 'P':steps([[d,0]]);break;
+  }
+  return out;
+}
+function findK(b,s){
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){const p=b[r][c];if(p&&p.t==='K'&&p.s===s)return[r,c];}
+  return null;
+}
+function attacked(b,r,c,by){
+  for(let x=0;x<9;x++)for(let y=0;y<9;y++){
+    const q=b[x][y];
+    if(q&&q.s===by&&raw(b,x,y).some(([a,z])=>a===r&&z===c))return true;
+  }
+  return false;
+}
+function inCk(b,s){
+  const k=findK(b,s);
+  return !k||attacked(b,k[0],k[1],1-s);
+}
+function genBoard(S,s){
+  const out=[],B=S.B;
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const p=B[r][c];
+    if(!p||p.s!==s)continue;
+    for(const[tr,tc]of raw(B,r,c)){
+      const opts=[];
+      if(mustP(p.t,p.p,s,tr))opts.push(true);
+      else{opts.push(false);if(!p.p&&CP.has(p.t)&&(zone(s,r)||zone(s,tr)||p.res))opts.push(true);}
+      for(const pr of opts){
+        const nb=B.map(row=>row.slice());
+        nb[tr][tc]={...p,p:pr||p.p,res:false};
+        nb[r][c]=null;
+        if(!inCk(nb,s))out.push({k:'m',fr:r,fc:c,tr,tc,pr:pr||p.p,s});
+      }
+    }
+  }
+  return out;
+}
+function genDrops(S,s){
+  const out=[],B=S.B;
+  S.H[s].forEach((h,hi)=>{
+    const pr=aged(S,s,h);
+    for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+      if(B[r][c]||mustP(h.t,pr,s,r))continue;
+      if(h.t==='P'&&!pr&&B.some(row=>row[c]&&row[c].s===s&&row[c].t==='P'&&!row[c].p))continue;
+      const nb=B.map(row=>row.slice());
+      nb[r][c]={t:h.t,p:pr,s,res:false};
+      if(inCk(nb,s))continue;
+      if(h.t==='P'&&!pr&&inCk(nb,1-s)&&genBoard({...S,B:nb},1-s).length===0)continue;
+      out.push({k:'d',hi,tr:r,tc:c,pr,s});
+    }
+  });
+  return out;
+}
+function legal(S,s,spec){
+  const a=[...genBoard(S,s),...genDrops(S,s)];
+  if(spec){
+    const B=S.B;
+    if(S.rsv[s])for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+      if(B[r][c])continue;
+      const nb=B.map(row=>row.slice());nb[r][c]={t:'S',p:false,s,res:false};
+      if(!inCk(nb,s)&&!inCk(nb,1-s))a.push({k:'r',tr:r,tc:c,s});
+    }
+    if(S.pas[s]&&!inCk(B,s))a.push({k:'p',s});
+  }
+  return a;
+}
+function apply(S,a){
+  const n=cl(S),s=a.s;let txt;
+  if(a.k==='m'){
+    const p=n.B[a.fr][a.fc],cap=n.B[a.tr][a.tc];
+    txt=`${sn(s)} ${sq(a.fr,a.fc)}${pn(p)}→${sq(a.tr,a.tc)}${a.pr&&!p.p?'成':''}`;
+    if(cap){
+      if(cap.t==='K')n.win=s;
+      else{n.H[s].push({t:cap.t,at:n.T[s]});txt+=`（${BN[cap.t]}を取る）`;}
+    }
+    const pr=a.pr||p.p;
+    n.B[a.tr][a.tc]={t:p.t,p:pr,s,res:!pr&&CP.has(p.t)&&zone(s,a.tr)};
+    n.B[a.fr][a.fc]=null;
+    n.last=[a.fr,a.fc,a.tr,a.tc];
+    n.hit=cap?[a.tr,a.tc]:null;
+  }else if(a.k==='d'){
+    const h=n.H[s].splice(a.hi,1)[0];
+    n.B[a.tr][a.tc]={t:h.t,p:a.pr,s,res:false};
+    txt=`${sn(s)} ${sq(a.tr,a.tc)}${pn({t:h.t,p:a.pr,s})}打${a.pr?'（熟成）':''}`;
+    n.last=[a.tr,a.tc,a.tr,a.tc];n.hit=null;
+  }else if(a.k==='r'){
+    n.rsv[s]=false;n.B[a.tr][a.tc]={t:'S',p:false,s,res:false};
+    txt=`${sn(s)} 密書の銀を${sq(a.tr,a.tc)}に開く`;
+    n.last=[a.tr,a.tc,a.tr,a.tc];n.hit=null;
+  }else{
+    n.pas[s]=false;txt=`${sn(s)} 待機`;n.last=null;n.hit=null;
+  }
+  n.T[s]++;
+  return{S:n,txt};
+}
+
+/* ================= 思考（評価・探索） ================= */
+function ev(S,s){
+  let v=0;
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const p=S.B[r][c];
+    if(!p||p.t==='K')continue;
+    const pv=(p.p&&PV[p.t])||VAL[p.t];
+    const w=LRN.W[p.t]||1;
+    const adv=(p.s===0?8-r:r)*3;
+    const x=w*pv+adv;
+    v+=p.s===s?x:-x;
+  }
+  for(const t of[0,1])for(const h of S.H[t]){
+    const x=VAL[h.t]*1.05*(LRN.W[h.t]||1);
+    v+=t===s?x:-x;
+  }
+  return v;
+}
+function order(S,acts,K){
+  const sc=a=>{
+    let x=0;
+    if(a.k==='m'){const t=S.B[a.tr][a.tc];if(t)x+=VAL[t.t]+10;if(a.pr)x+=50;}
+    return x;
+  };
+  return acts.map(a=>[sc(a),a]).sort((x,y)=>y[0]-x[0]).slice(0,K).map(x=>x[1]);
+}
+function srch(S,d,al,be,s,K){
+  if(S.win!=null)return S.win===s?1e6:-1e6;
+  if(d===0)return ev(S,s);
+  const acts=order(S,legal(S,s,false),K);
+  if(!acts.length)return-1e6;
+  let best=-1e12;
+  for(const a of acts){
+    const v=-srch(apply(S,a).S,d-1,-be,-al,1-s,K);
+    if(v>best)best=v;
+    if(best>al)al=best;
+    if(al>=be)break;
+  }
+  return best;
+}
+function think(S,s,lvl,bonus){
+  const dep=[1,2,3][lvl-1],K=[99,12,8][lvl-1],rk=[99,99,20][lvl-1],noise=[260,50,0][lvl-1];
+  let best=null,bv=-1e13;
+  for(const a of order(S,legal(S,s,true),rk)){
+    const v=-srch(apply(S,a).S,dep-1,-1e12,1e12,1-s,K)+(noise?Math.random()*noise:0)+(bonus?bonus(S,a,s):0);
+    if(v>bv){bv=v;best=a;}
+  }
+  return best;
+}
+
+/* ================= 学習 ================= */
+function learn(res){
+  const tot=Object.values(G.cap[0]).reduce((x,y)=>x+y,0)+Object.values(G.cap[1]).reduce((x,y)=>x+y,0)+1;
+  for(const t of Object.keys(LRN.W)){
+    const d=(G.cap[G.ai][t]||0)-(G.cap[G.hum][t]||0);
+    LRN.W[t]=Math.min(1.6,Math.max(0.6,LRN.W[t]+0.06*res*d/Math.max(1,tot)));
+  }
+  LRN.g++;
+  if(res>0)LRN.w++;else if(res<0)LRN.l++;
+  saveLearn();
+}
+
+/* ================= 対局の進行 ================= */
+let G={};
+let TUT=null,ADV=null;
+let SEL=null;
+function setupState(){
+  const B=Array.from({length:9},()=>Array(9).fill(null));
+  const back=['L','N','S','G','K','G','S','N','L'];
+  for(let c=0;c<9;c++){
+    B[8][c]={t:back[c],p:false,s:0,res:false};
+    B[0][c]={t:back[c],p:false,s:1,res:false};
+    B[6][c]={t:'P',p:false,s:0,res:false};
+    B[2][c]={t:'P',p:false,s:1,res:false};
+  }
+  B[7][1]={t:'B',p:false,s:0,res:false};B[7][7]={t:'R',p:false,s:0,res:false};
+  B[1][1]={t:'R',p:false,s:1,res:false};B[1][7]={t:'B',p:false,s:1,res:false};
+  return{B,H:[[],[]],rsv:[true,true],pas:[true,true],T:[0,0],win:null};
+}
+function startGame(mode,lvl,second){
+  TUT=null;ADV=null;$('tutcard').hidden=true;$('advice').hidden=true;
+  G={S:setupState(),turn:0,gid:++GID,rec:[new Set(),new Set()],mode,lvl,hum:second?1:0,ai:mode==='ai'?(second?0:1):null,
+     cap:[{},{}],log:[],over:null,winner:null,anim:true,learned:false,last:null,hit:null,acts:[]};
+  SEL=null;
+  showScreen('game');
+  render();
+  if(G.ai!==null&&G.turn===G.ai)setTimeout(()=>aiStep(G.gid),700);
+}
+function commit(a,fromAI){
+  if(!fromAI&&TUT){
+    const ok=TUT.steps[TUT.i].ok;
+    const hit=typeof ok==='function'&&ok(a);
+    if(!hit){
+      tutHint(typeof ok==='function'?'この指し手ではありません。光っているガイドどおりに指してみてください。':'この段階では「次へ」で進みましょう。');
+      return;
+    }
+    TUT.done=true;
+    stopDemo();autoNext(1500);
+  }
+  if(!fromAI&&G.mode==='sp')return;
+  if(G.rec){
+    const tg=tagsOf(G.S,a,a.s);
+    if(G.advKey&&a.s===G.hum&&akey(a)===G.advKey)tg.push('follow');
+    tg.forEach(t=>G.rec[a.s].add(t));
+  }
+  G.advKey=null;
+  ADV=null;$('advice').hidden=true;stopDemo();
+  const S=G.S,tgt=a.k==='m'?S.B[a.tr][a.tc]:null;
+  if(tgt)G.cap[a.s][tgt.t]=(G.cap[a.s][tgt.t]||0)+1;
+  const spFx=specialOf(S,a);
+  const r=apply(S,a);
+  if(spFx)specialFx(spFx[0],spFx[1]);
+  G.S=r.S;G.log.unshift(r.txt);
+  G.anim=true;SEL=null;G.turn=1-a.s;
+  G.last=r.S.last;G.hit=r.S.hit;
+  if(G.S.win!=null){G.winner=G.S.win;G.over=`${sn(G.winner)}の勝ち（玉を取りました）`;}
+  else if(!legal(G.S,G.turn,true).length){
+    G.winner=a.s;
+    G.over=`${sn(a.s)}の勝ち（${inCk(G.S.B,G.turn)?'詰み':'指せる手がありません'}）`;
+  }
+  if(G.over)endGame();
+  render();
+  if(!G.over&&G.mode==='sp')setTimeout(()=>aiStep(G.gid),220);
+  else if(!G.over&&G.ai!==null&&G.ai===G.turn)setTimeout(()=>aiStep(G.gid),500+Math.random()*300);
+}
+function aiStep(gid){
+  if(G.over||(gid!==undefined&&gid!==G.gid))return;
+  if(G.mode==='sp'){
+    const side=G.turn;
+    const a=side===0?think(G.S,0,2,advBonus):think(G.S,1,1);
+    if(!a){G.winner=1-side;G.over=`${sn(1-side)}の勝ち（指せる手がありません）`;endGame();render();return;}
+    commit(a,true);return;
+  }
+  if(G.turn!==G.ai)return;
+  const a=think(G.S,G.ai,G.lvl);
+  if(!a){G.winner=G.hum;G.over='指せる手がありません';endGame();render();return;}
+  commit(a,true);
+}
+function endGame(){
+  if(G.mode==='ai'&&!G.learned&&!G.tut){
+    G.learned=true;
+    learn(G.winner===G.ai?1:G.winner===G.hum?-1:0);
+  }
+  if(!G.tut&&!G.advLearned){G.advLearned=true;learnAdv();}
+  if(G.mode==='sp'){
+    SPLEFT--;
+    if(SPLEFT>0){setTimeout(startSelfPlay,1000);return;}
+    setTimeout(showSpDone,900);
+    return;
+  }
+  setTimeout(()=>showResult(),900);
+}
+/* 勝敗の種類を、こちら側から見て決める（win / lose / draw） */
+function resKind(){
+  if(G.winner===null||G.winner===undefined)return'draw';
+  if(G.mode==='pvp')return'win';
+  const me=G.mode==='sp'?0:(G.hum??0);
+  return G.winner===me?'win':'lose';
+}
+function showResult(){
+  const m=$('modal');
+  const k=resKind();
+  const mark=k==='win'?'勝':k==='lose'?'負':'分';
+  const head=(G.winner===null||G.winner===undefined)?'引き分け':`${sn(G.winner)}の勝ち`;
+  m.innerHTML=`<div class="box result ${k}"><div class="stamp">${mark}</div><h3>${head}</h3><p>${G.over}</p>`
+    +`<div class="ctrl"><button class="ghost" id="viewBoard">盤面を見る</button><button id="again">もう一度</button><button class="ghost" id="gotitle">タイトルへ</button></div></div>`;
+  m.hidden=false;
+  $('viewBoard').onclick=()=>{m.hidden=true;};
+  $('again').onclick=()=>{m.hidden=true;startGame(G.mode,G.lvl,G.hum===1);};
+  $('gotitle').onclick=()=>{m.hidden=true;showTitle();};
+  m.onclick=e=>{if(e.target===m)m.hidden=true;};
+}
+/* 勝敗決定後も盤面を見られるように、上に結果の帯を出す */
+function renderResultBar(){
+  const b=$('resultbar');
+  if(!G.S||!G.over){b.hidden=true;return;}
+  b.hidden=false;
+  const sp=G.mode==='sp';
+  b.innerHTML=`<span class="rb-txt ${resKind()}">${G.over}</span>`
+    +`<span class="rb-btns"><button class="ghost" id="rbShow">結果を表示</button>`
+    +(sp?'':'<button class="ghost" id="rbAgain">もう一度</button>')
+    +'<button class="ghost" id="rbTitle">タイトルへ</button></span>';
+  $('rbShow').onclick=()=>{if(sp)showSpDone();else showResult();};
+  if(!sp)$('rbAgain').onclick=()=>startGame(G.mode,G.lvl,G.hum===1);
+  $('rbTitle').onclick=showTitle;
+}
+
+/* ================= 描画 ================= */
+function selActs(){
+  if(!SEL)return[];
+  return G.acts.filter(a=>
+    SEL.k==='b'?a.k==='m'&&a.fr===SEL.r&&a.fc===SEL.c:
+    SEL.k==='h'?a.k==='d'&&a.hi===SEL.i:
+    a.k==='r');
+}
+function render(){
+  const S=G.S,t=G.turn;
+  const playing=!G.over&&(G.mode!=='ai'||t===G.hum);
+  G.acts=(!G.over&&(G.mode!=='ai'||t===G.hum))?legal(S,t,true):[];
+  const chk=!G.over&&inCk(S.B,t);
+  const kp=chk?findK(S.B,t):null;
+  const sel=selActs();
+  let h='';
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const p=S.B[r][c];
+    let cls='cell';
+    if(G.last&&((r===G.last[0]&&c===G.last[1])||(r===G.last[2]&&c===G.last[3])))cls+=' last';
+    if(SEL&&SEL.k==='b'&&SEL.r===r&&SEL.c===c)cls+=' sel';
+    if(sel.some(a=>a.tr===r&&a.tc===c))cls+=' tgt';
+    if(kp&&kp[0]===r&&kp[1]===c)cls+=' chk';
+    if(TUT&&TUT.reach&&TUT.reach.some(([x,y])=>x===r&&y===c))cls+=' reach';
+    const gd=TUT&&!TUT.done&&TUT.steps[TUT.i].guide;
+    if(gd&&gd.from&&gd.from[0]===r&&gd.from[1]===c)cls+=' gfrom';
+    if(gd&&gd.to&&gd.to[0]===r&&gd.to[1]===c)cls+=' gto';
+    if(ADV){
+      if(ADV.fr===r&&ADV.fc===c)cls+=' advf';
+      if(ADV.tr===r&&ADV.tc===c)cls+=' advt';
+    }
+    if(G.anim&&G.hit&&G.hit[0]===r&&G.hit[1]===c)cls+=' hit';
+    let inner='';
+    if(p){
+      const isNew=G.anim&&G.last&&G.last[2]===r&&G.last[3]===c;
+      const isDrop=isNew&&G.last[0]===G.last[2]&&G.last[1]===G.last[3];
+      const ani=isNew?(isDrop?' drop':' slide'):'';
+      const cs=$('board').clientWidth/9||50;
+      const sx=isNew&&!isDrop?((G.last[1]-G.last[3])*cs).toFixed(1):0;
+      const sy=isNew&&!isDrop?((G.last[0]-G.last[2])*cs).toFixed(1):0;
+      inner=`<span class="pc${p.p?' pr':''}${p.s===1?' w':''}${pn(p).length>1?' l2':''}${ani}" style="--sx:${sx}px;--sy:${sy}px">${pn(p)}</span>`;
+    }
+    h+=`<div class="${cls}" data-r="${r}" data-c="${c}">${inner}</div>`;
+  }
+  $('board').innerHTML=h;
+  $('hand1').innerHTML=handHTML(1);
+  $('hand0').innerHTML=handHTML(0);
+  $('lbl1').textContent=`${nameOf(1)}（上）`;
+  $('lbl0').textContent=`${nameOf(0)}（下）`;
+  $('modeTag').hidden=!(TUT||G.mode==='sp');
+  $('modeTag').textContent=TUT?'チュートリアルモード':'学習対局';
+  $('resign').disabled=!!TUT||!!G.over;
+  const thinking=!G.over&&G.ai!==null&&t===G.ai;
+  const st=$('status');
+  st.className=thinking?'think':'';
+  st.textContent=G.over?G.over:thinking?'考えています':`${sn(t)}の番${chk?'（王手！）':''}`;
+  $('pass').disabled=!G.acts.some(a=>a.k==='p');
+  $('pass').textContent=G.S.pas[t]?'待機（一局一回）':'待機（使用済み）';
+  $('open').disabled=!G.acts.some(a=>a.k==='r');
+  $('open').textContent=G.S.rsv[t]?'密書を開く':'密書は開封済み';
+  $('log').innerHTML=G.log.slice(0,40).map(x=>`<li>${x}</li>`).join('');
+  renderTutCard();
+  renderResultBar();
+  const w=G.winner;
+  $('lbl0').className='label'+(G.over&&w!==null&&w!==undefined?(w===0?' won':' lost'):'');
+  $('lbl1').className='label'+(G.over&&w!==null&&w!==undefined?(w===1?' won':' lost'):'');
+  G.anim=false;
+}
+function handHTML(s){
+  let x='';
+  if(G.S.rsv[s])x+=`<span class="hp-hidden${G.anim?' in':''}">伏せ駒 ×1<small>未開封</small></span>`;
+  G.S.H[s].forEach((h,i)=>{
+    const ag=aged(G.S,s,h);
+    const lab=!AG.has(h.t)?'通常':ag?'熟成完了':`熟成 あと${h.at+4-G.S.T[s]}手`;
+    const can=s===G.turn&&!G.over&&G.acts.some(a=>a.k==='d'&&a.hi===i);
+    x+=`<button class="hp${ag?' ready':''}${G.anim?' in':''}" data-hi="${i}" data-s="${s}" ${can?'':'disabled'}>${pn({t:h.t,p:ag,s})}<small>${lab}</small></button>`;
+  });
+  return x||'<span class="empty">持ち駒なし</span>';
+}
+function askPromo(cands){
+  const m=$('promo');m.hidden=false;
+  $('yes').onclick=()=>{m.hidden=true;commit(cands.find(a=>a.pr));};
+  $('no').onclick=()=>{m.hidden=true;commit(cands.find(a=>!a.pr));};
+}
+function onCell(r,c){
+  if(G.over||G.mode==='sp'||(G.ai!==null&&G.turn===G.ai))return;
+  if(overlayOpen())return;
+  const cand=selActs().filter(a=>a.tr===r&&a.tc===c);
+  if(cand.length){cand.length>1?askPromo(cand):commit(cand[0]);return;}
+  if(SEL&&SEL.k==='h'&&!G.S.B[r][c]){
+    const why=banReason(SEL.i,r,c);
+    if(why){specialFx('ban',`禁じ手：${why}`);return;}
+  }
+  const p=G.S.B[r][c];
+  if(p&&p.s===G.turn&&G.acts.some(a=>a.k==='m'&&a.fr===r&&a.fc===c))
+    SEL=(SEL&&SEL.k==='b'&&SEL.r===r&&SEL.c===c)?null:{k:'b',r,c};
+  else SEL=null;
+  render();
+}
+function onHand(i){
+  if(G.over||overlayOpen()||!G.acts.some(a=>a.k==='d'&&a.hi===i))return;
+  SEL=(SEL&&SEL.k==='h'&&SEL.i===i)?null:{k:'h',i};
+  render();
+}
+
+/* ================= チュートリアル ================= */
+const M=(fr,fc,tr,tc)=>a=>a.k==='m'&&a.fr===fr&&a.fc===fc&&a.tr===tr&&a.tc===tc;
+function ex(fn){
+  const S={B:Array.from({length:9},()=>Array(9).fill(null)),H:[[],[]],rsv:[false,false],pas:[false,false],T:[0,0],win:null};
+  S.B[8][4]={t:'K',p:false,s:0,res:false};
+  S.B[0][4]={t:'K',p:false,s:1,res:false};
+  fn(S);
+  return S;
+}
+const TSTEPS=[
+  {t:'ようこそ。ギミック将棋2のチュートリアルです。右上の「？」には、いつでも機能の解説があります。まずは駒の動かし方から始めましょう。',setup:'std',ok:'none'},
+  {t:'歩を一つ前へ進めてみましょう。光っている駒を押してから、矢印の先のマスを押します。',setup:S=>{S.B[6][4]={t:'P',p:false,s:0,res:false};},guide:{from:[6,4],to:[5,4]},ok:M(6,4,5,4)},
+  {t:'飛車で歩を取りましょう。取った駒は自分の持ち駒になり、後で打つことができます。',setup:S=>{S.B[4][4]={t:'R',p:false,s:0,res:false};S.B[4][1]={t:'P',p:false,s:1,res:false};},guide:{from:[4,4],to:[4,1]},ok:M(4,4,4,1)},
+  {t:'敵陣に入る駒は、成るかどうかを選べます。ここでは「成る」を選んでください。',setup:S=>{S.B[3][4]={t:'P',p:false,s:0,res:false};},guide:{from:[3,4],to:[2,4]},ok:a=>M(3,4,2,4)(a)&&a.pr},
+  {t:'持ち駒の角は、自分の手番を3回見送ると「熟成」します。熟成した駒は成った状態で打てます。光る持ち駒を選び、空いているマスに打ってください。',setup:S=>{S.H[0].push({t:'B',at:0});S.T[0]=4;},ok:a=>a.k==='d'&&a.pr},
+  {t:'密書です。伏せていた銀を、手番を使って盤に開けます。「密書を開く」を押し、空いているマスを押してください。',setup:S=>{S.rsv[0]=true;},ok:a=>a.k==='r'},
+  {t:'待機です。王に王手がかかっていない時、一局に一回だけ手番を使わずにパスできます。「待機」を押してください。',setup:S=>{S.pas[0]=true;S.B[6][4]={t:'P',p:false,s:0,res:false};},ok:a=>a.k==='p'},
+  {t:'禁じ手です。同じ筋に自分の歩があると、その筋には歩を打てません（二歩）。打てないマスは光りません。',setup:S=>{S.B[6][4]={t:'P',p:false,s:0,res:false};S.H[0].push({t:'P',at:0});},ok:'none'},
+  {t:'もう一つの禁じ手は打ち歩詰めです。歩を打って相手の玉を詰ませる手は反則になります。相手の玉に逃げ場がある時だけ打てます。',setup:'keep',ok:'none'},
+  {t:'機能の解説を開いてみましょう。右上の「？」を押してください。',setup:'keep',ok:'help'},
+  {t:'助言AIは、今の局面で良い手と理由を教えてくれます。「助言AIを見る」を押してください。',setup:'std',ok:'advise'},
+  {t:'チュートリアルは以上です。対コンピューターで本番の対局に挑戦してみましょう。',setup:'keep',ok:'none'}
+];
+/* ---- 特殊ルールの演出 ---- */
+function specialOf(S,a){
+  if(a.k==='d'&&a.pr)return['aged','熟成！ 成った状態で打ちました'];
+  if(a.k==='r')return['rev','密書を開きました'];
+  if(a.k==='p')return['pass','待機しました'];
+  if(a.k==='m'&&a.pr&&!S.B[a.fr][a.fc].p){
+    if(S.B[a.fr][a.fc].res&&!zone(a.s,a.fr)&&!zone(a.s,a.tr))return['res','成り予約が発動！'];
+  }
+  return null;
+}
+function specialFx(kind,text){
+  const w=$('boardwrap');
+  const d=document.createElement('div');
+  d.className='sfx '+kind;
+  let parts='';
+  for(let i=0;i<14;i++){
+    const a=Math.random()*6.283,r=60+Math.random()*90;
+    parts+=`<span class="sfx-p" style="--dx:${(Math.cos(a)*r).toFixed(1)}px;--dy:${(Math.sin(a)*r).toFixed(1)}px;animation-delay:${(Math.random()*0.2).toFixed(2)}s"></span>`;
+  }
+  d.innerHTML=`${parts}<div class="sfx-t">${text}</div>`;
+  w.appendChild(d);
+  if(kind==='ban'){w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');}
+  setTimeout(()=>d.remove(),1700);
+}
+/* 持ち駒を打とうとした時、禁じ手ならその理由を返す */
+function banReason(i,r,c){
+  const h=G.S.H[G.turn][i];
+  if(!h)return null;
+  if(h.t==='P'){
+    if(G.S.B.some(row=>row[c]&&row[c].s===G.turn&&row[c].t==='P'&&!row[c].p))return '二歩';
+    if(mustP('P',false,G.turn,r))return '行き所のない歩';
+    const nb=G.S.B.map(row=>row.slice());
+    nb[r][c]={t:'P',p:false,s:G.turn,res:false};
+    if(inCk(nb,1-G.turn)&&genBoard({...G.S,B:nb},1-G.turn).length===0)return '打ち歩詰め';
+  }
+  if(h.t==='L'&&mustP('L',false,G.turn,r))return '行き所のない香';
+  if(h.t==='N'&&mustP('N',false,G.turn,r))return '行き所のない桂';
+  return null;
+}
+/* 駒の動きの見本：駒が中央から、動ける先へ順に移動する */
+function runTour(ch,from,targets){
+  stopDemo();
+  const fx=$('fx');
+  const loop=()=>{
+    fx.innerHTML=`<div class="fx-gh" style="opacity:1">${ch}</div>`;
+    const gh=fx.querySelector('.fx-gh');
+    const p0=fxPos(from);
+    if(!p0)return;
+    gh.style.left=p0.x+'px';gh.style.top=p0.y+'px';
+    targets.forEach((t,i)=>{
+      FXT.push(setTimeout(()=>{const p=fxPos(t);if(p){gh.style.left=p.x+'px';gh.style.top=p.y+'px';}},600+i*650));
+    });
+    const back=600+targets.length*650+300;
+    FXT.push(setTimeout(()=>{gh.style.left=p0.x+'px';gh.style.top=p0.y+'px';},back));
+    FXT.push(setTimeout(loop,back+1200));
+  };
+  loop();
+}
+/* 駒の動きを一つずつ解説するステップ（中央の(4,4)に駒を置き、動ける先を示す） */
+function placeAt(S,t,p){
+  S.B[8][4]=null;S.B[0][4]=null;
+  S.B[8][0]={t:'K',p:false,s:0,res:false};
+  S.B[0][8]={t:'K',p:false,s:1,res:false};
+  S.B[4][4]={t,p:!!p,s:0,res:false};
+}
+const PIECE_STEPS=[
+  {t:'ここからは、通常の駒のルールを確認します。手番では、どれか一つの駒を動かすか、持ち駒を打ちます。',setup:'keep',ok:'none'},
+  {t:'駒は、相手の駒があるマスへ動くと取れます。取った駒は自分の持ち駒になり、後で打つことができます。',setup:'keep',ok:'none'},
+  {t:'玉が取られると負けです。王手された時は、必ず王手を解除します。解除できなければ詰みです。',setup:'keep',ok:'none'},
+  {t:'敵陣の3段目までに入る駒は、成ることができます。ここからは、駒を一つずつ確認します。',setup:'keep',ok:'none'},
+  {t:'玉は、縦・横・斜めに1マス動けます。光る点が動ける先です。',setup:S=>placeAt(S,'K'),piece:true,ch:'玉',ok:'none'},
+  {t:'飛車は、縦・横に何マスでも進めます。途中に駒があると、そこで止まります。',setup:S=>placeAt(S,'R'),piece:true,ch:'飛',ok:'none'},
+  {t:'角行は、斜めに何マスでも進めます。途中に駒があると、そこで止まります。',setup:S=>placeAt(S,'B'),piece:true,ch:'角',ok:'none'},
+  {t:'金将は、前・斜め前・横・真後ろに1マス動けます。斜め後ろには動けません。成ることはできません。',setup:S=>placeAt(S,'G'),piece:true,ch:'金',ok:'none'},
+  {t:'銀将は、前と斜め前、斜め後ろに1マス動けます。横と真後ろには動けません。',setup:S=>placeAt(S,'S'),piece:true,ch:'銀',ok:'none'},
+  {t:'桂馬は、前に2マス進んだ先の左右どちらかへ跳びます。途中の駒は飛び越えられます。',setup:S=>placeAt(S,'N'),piece:true,ch:'桂',ok:'none'},
+  {t:'香車は、前に何マスでも進めます。途中に駒があると止まります。後ろや横には動けません。',setup:S=>placeAt(S,'L'),piece:true,ch:'香',ok:'none'},
+  {t:'歩兵は、前に1マスだけ進みます。取るときも前へ動きます。',setup:S=>placeAt(S,'P'),piece:true,ch:'歩',ok:'none'},
+  {t:'飛車が成ると竜になり、縦・横に加えて斜めに1マス動けます。',setup:S=>placeAt(S,'R',true),piece:true,ch:'竜',ok:'none'},
+  {t:'角が成ると馬になり、斜めに加えて縦・横に1マス動けます。',setup:S=>placeAt(S,'B',true),piece:true,ch:'馬',ok:'none'},
+  {t:'銀・桂・香・歩が成ると、どれも金と同じ動きになります。',setup:S=>placeAt(S,'S',true),piece:true,ch:'成銀',ok:'none'}
+];
+let SPLICED=false;
+function spliceSteps(){
+  if(SPLICED)return;
+  SPLICED=true;
+  TSTEPS.splice(1,0,...PIECE_STEPS);
+  DEMOS.splice(1,0,...PIECE_STEPS.map(()=>null));
+}
+function startTutorial(){
+  spliceSteps();
+  TUT={i:0,done:false,steps:TSTEPS};
+  G={S:setupState(),turn:0,gid:++GID,rec:[new Set(),new Set()],mode:'ai',lvl:1,hum:0,ai:1,cap:[{},{}],log:[],over:null,winner:null,anim:true,learned:false,last:null,hit:null,acts:[],tut:true};
+  SEL=null;
+  showScreen('game');
+  setTutStep(0);
+}
+function setTutStep(i){
+  stopDemo();
+  TUT.i=i;TUT.done=false;TUT.hint=null;TUT.reach=null;
+  const st=TUT.steps[i];
+  if(st.setup==='std'){G.S=setupState();G.turn=0;}
+  else if(typeof st.setup==='function'){G.S=ex(st.setup);G.turn=0;}
+  G.over=null;G.winner=null;G.last=null;G.hit=null;G.anim=true;
+  ADV=null;$('advice').hidden=true;SEL=null;
+  render();renderTutCard();
+  if(st.piece){
+    TUT.reach=raw(G.S.B,4,4);
+    render();
+    setTimeout(()=>{if(TUT&&TUT.i===i)runTour(st.ch,[4,4],TUT.reach);},500);
+  }else setTimeout(()=>{if(TUT&&TUT.i===i)runDemo(DEMOS[i]);},400);
+}
+function tutNext(){
+  if(!TUT)return;
+  if(TUT.i>=TUT.steps.length-1){
+    try{localStorage.setItem(TKEY,'1');}catch(e){}
+    stopDemo();TUT=null;showTitle();return;
+  }
+  setTutStep(TUT.i+1);
+}
+function renderTutCard(){
+  const box=$('bubble');
+  $('tutcard').hidden=true;
+  box.hidden=!TUT;
+  if(!TUT)return;
+  const st=TUT.steps[TUT.i],last=TUT.i===TUT.steps.length-1;
+  box.innerHTML=`<div class="bstep">チュートリアル ${TUT.i+1} / ${TUT.steps.length}</div>`
+    +`<p>${st.t}</p>`
+    +(TUT.hint?`<p class="ok">${TUT.hint}</p>`:'')
+    +(TUT.done?'<p class="ok">よくできました！</p>':'')
+    +(st.ok==='none'?`<div class="ctrl"><button id="tnext">${last?'終える':'次へ'}</button></div>`:'');
+  const b=$('tnext');
+  if(b)b.onclick=tutNext;
+}
+function tutHint(msg){
+  if(!TUT)return;
+  TUT.hint=msg;renderTutCard();
+  setTimeout(()=>{if(TUT){TUT.hint=null;renderTutCard();}},1800);
+}
+
+/* ================= 機能解説 ================= */
+const HELP=[
+  ['歩','基本の動き','駒を押すと動かせるマスが点で示されます。その点を押すと指せます。'],
+  ['飛','駒を取る','相手の駒があるマスへ動くと取れます。取った駒は自分の持ち駒になります。'],
+  ['熟','熟成','取った駒を、自分の手番を3回見送った後に打つと、成った状態で打てます。玉と金は対象外です。'],
+  ['待','待機','王に王手がかかっていない時、一局に一回だけ手番を使わずにパスできます。'],
+  ['密','密書','開始時に銀を一枚伏せています。手番を使って盤に開けますが、王手にはできません。'],
+  ['予','成り予約','成らずに敵陣へ入った駒は、次に動くとき、どこへ動いても成れます。'],
+  ['禁','禁じ手','二歩、行き所のない駒、打ち歩詰め、王手の放置は反則です。打てないマスは光りません。'],
+  ['助','助言AI','今の局面で良い手を、理由つきで教えます。盤上でも動かし方を示します。'],
+  ['投','投了・タイトル','投了すると相手の勝ちになります。タイトルへ戻ると対局は終わります。']
+];
+function openHelp(){
+  $('helpgrid').innerHTML=HELP.map(([g,t,d],i)=>`<div class="help-item" style="animation-delay:${i*0.07}s"><i>${g}</i><div><b>${t}</b>${d}</div></div>`).join('');
+  $('helpov').hidden=false;
+  if(TUT&&TUT.steps[TUT.i].ok==='help'&&!TUT.done){
+    TUT.done=true;TUT.helpOpen=true;stopDemo();renderTutCard();
+  }
+}
+function closeHelp(){
+  $('helpov').hidden=true;
+  if(TUT&&TUT.helpOpen){TUT.helpOpen=false;autoNext(1200);}
+}
+const TKEY='gs2-tut-v1';
+function hasTutDone(){try{return localStorage.getItem(TKEY)==='1';}catch(e){return false;}}
+function autoNext(ms){
+  if(!TUT)return;
+  const idx=TUT.i;
+  setTimeout(()=>{if(TUT&&TUT.i===idx)tutNext();},ms);
+}
+/* 指の動きの見本。from/to は盤のマス [r,c] か、ボタンのセレクタ。 */
+const DEMOS=[
+  null,
+  {from:[6,4],to:[5,4],piece:'歩'},
+  {from:[4,4],to:[4,1],piece:'飛'},
+  {from:[3,4],to:[2,4],piece:'歩'},
+  {from:'#hand0 .hp',to:[4,4],piece:'角'},
+  {from:'#open',to:[4,4],piece:'銀'},
+  {from:'#pass'},
+  {from:'#hand0 .hp',to:[5,4],x:true},
+  null,
+  {from:'#help'},
+  {from:'#advise'},
+  null
+];
+let FXT=[];
+function fxPos(sel){
+  const wrap=$('boardwrap').getBoundingClientRect();
+  const el=Array.isArray(sel)?$('board').children[sel[0]*9+sel[1]]:document.querySelector(sel);
+  if(!el)return null;
+  const rc=el.getBoundingClientRect();
+  return{x:rc.left+rc.width/2-wrap.left,y:rc.top+rc.height/2-wrap.top};
+}
+function stopDemo(){
+  FXT.forEach(clearTimeout);FXT=[];
+  const fx=$('fx');if(fx)fx.innerHTML='';
+}
+function runDemo(d){
+  stopDemo();
+  if(!d||(TUT&&TUT.done))return;
+  const fx=$('fx');
+  const loop=()=>{
+    const a=fxPos(d.from);
+    if(!a)return;
+    const b=d.to?fxPos(d.to):a;
+    fx.innerHTML=`<div class="fx-ptr">👆</div>${d.piece?`<div class="fx-gh">${d.piece}</div>`:''}${d.x?'<div class="fx-x">✕</div>':''}`;
+    const ptr=fx.querySelector('.fx-ptr'),gh=fx.querySelector('.fx-gh'),xm=fx.querySelector('.fx-x');
+    const put=(el,p)=>{el.style.left=p.x+'px';el.style.top=p.y+'px';};
+    put(ptr,a);if(gh)put(gh,a);if(xm)put(xm,b);
+    const seq=[
+      [300,()=>{ptr.style.opacity=1;}],
+      [900,()=>ptr.classList.add('tap')],
+      [1300,()=>ptr.classList.remove('tap')],
+      [1500,()=>{
+        if(d.to){put(ptr,b);if(gh&&!d.x)put(gh,b);}
+        if(gh)gh.style.opacity=1;
+      }],
+      [2600,()=>{if(xm)xm.style.opacity=1;}],
+      [2700,()=>{ptr.classList.add('tap');}],
+      [3700,()=>{fx.querySelectorAll('.fx-ptr,.fx-gh,.fx-x').forEach(e=>{e.style.opacity=0;});}],
+      [4300,()=>{if(!d.once)loop();}]
+    ];
+    seq.forEach(([t,f])=>FXT.push(setTimeout(f,t)));
+  };
+  loop();
+}
+
+/* ================= 助言AIの学習 ================= */
+/* 通常の対局・COM対局・学習対局のすべてで、手の種類（駒を取る、王手、安全な場所への手など）と、
+   その手を指した側の勝敗を記録する。助言AIはこの成績を、次の助言の評価に加える。 */
+const AKEY='gs2-advisor-v1';
+const TAGN={cap:'駒を取る',pro:'成る',drop:'持ち駒を打つ',aged:'熟成した駒を打つ',rev:'密書を開く',pass:'待機',chk:'王手をかける',safe:'安全な場所への手',risk:'取り返される危険のある手',follow:'助言どおりの手'};
+let ADVM=(()=>{try{const v=JSON.parse(localStorage.getItem(AKEY));if(v&&v.st)return v;}catch(e){}return{st:{},g:0};})();
+function saveAdv(){try{localStorage.setItem(AKEY,JSON.stringify(ADVM));}catch(e){}}
+let GID=0,SPLEFT=0,SPTOTAL=0;
+function akey(a){return[a.k,a.fr,a.fc,a.tr,a.tc,a.hi,a.pr].join(',');}
+function tagsOf(S,a,s){
+  const n=apply(S,a).S,t=[];
+  if(a.k==='m'){
+    if(S.B[a.tr][a.tc])t.push('cap');
+    if(a.pr&&!S.B[a.fr][a.fc].p)t.push('pro');
+  }else if(a.k==='d'){t.push('drop');if(a.pr)t.push('aged');}
+  else if(a.k==='r')t.push('rev');
+  else if(a.k==='p')t.push('pass');
+  if(inCk(n.B,1-s))t.push('chk');
+  if(a.k!=='p')t.push(attacked(n.B,a.tr,a.tc,1-s)?'risk':'safe');
+  return t;
+}
+/* 根の手に加える学習ボーナス（-120〜120）。記録の少ない種類は影響を弱める。 */
+function advBonus(S,a,s){
+  let sum=0,c=0;
+  for(const t of tagsOf(S,a,s)){
+    const x=ADVM.st[t];
+    if(x&&x.n>0){sum+=(x.s/x.n)*Math.min(1,x.n/8);c++;}
+  }
+  return c?120*sum/c:0;
+}
+function learnAdv(){
+  if(!G.rec)return;
+  const w=G.winner;
+  for(const s of[0,1]){
+    const o=(w===undefined||w===null)?0:(w===s?1:-1);
+    for(const t of G.rec[s]){
+      const x=ADVM.st[t]||(ADVM.st[t]={s:0,n:0});
+      x.n++;x.s+=o;
+    }
+  }
+  ADVM.g++;saveAdv();
+}
+function startSelfPlay(){
+  G={S:setupState(),turn:0,gid:++GID,rec:[new Set(),new Set()],mode:'sp',lvl:1,hum:-1,ai:null,
+     cap:[{},{}],log:[],over:null,winner:null,anim:true,learned:false,last:null,hit:null,acts:[],tut:false};
+  TUT=null;ADV=null;$('advice').hidden=true;$('tutcard').hidden=true;
+  SEL=null;
+  showScreen('game');
+  render();
+  setTimeout(()=>aiStep(G.gid),600);
+}
+function showSpDone(){
+  const m=$('modal');
+  m.innerHTML=`<div class="box"><h3>学習対局 完了</h3><p>${SPTOTAL}局の対局を終えました。助言AIの学習データが更新されています。</p><div class="ctrl"><button id="spDone">タイトルへ</button></div></div>`;
+  m.hidden=false;
+  $('spDone').onclick=()=>{m.hidden=true;showTitle();};
+}
+
+/* ================= 助言AI ================= */
+function showAdvice(title,reasons){
+  const b=$('advice');
+  b.hidden=false;
+  b.innerHTML=`<div class="step adv-line">助言AI</div>`
+    +`<p class="adv-line" style="animation-delay:.15s"><b>おすすめ：${title}</b></p>`
+    +reasons.map((r,i)=>`<p class="adv-line" style="animation-delay:${0.45+i*0.3}s">${r}</p>`).join('');
+}
+function playAdviceFx(a){
+  const s=G.hum;
+  let from,to=null,piece='';
+  if(a.k==='m'){
+    const p=G.S.B[a.fr][a.fc];
+    from=[a.fr,a.fc];to=[a.tr,a.tc];piece=pn({t:p.t,p:a.pr||p.p,s:p.s});
+  }else if(a.k==='d'){
+    from=`#hand${s} .hp[data-hi="${a.hi}"]`;to=[a.tr,a.tc];piece=pn({t:G.S.H[s][a.hi].t,p:a.pr,s});
+  }else if(a.k==='r'){
+    from='#open';to=[a.tr,a.tc];piece='銀';
+  }else{
+    from='#pass';
+  }
+  runDemo({from,to,piece,once:true});
+}
+function advise(){
+  if(!G.S||G.over||G.turn!==G.hum)return;
+  const a=think(G.S,G.hum,3,advBonus);
+  G.advKey=a?akey(a):null;
+  if(!a){showAdvice('指せる手がありません',['このまま進めてください。']);return;}
+  const s=G.hum,n=apply(G.S,a).S,reasons=[];
+  let title;
+  if(a.k==='m'){
+    const p=G.S.B[a.fr][a.fc],cap=G.S.B[a.tr][a.tc];
+    title=`${sq(a.fr,a.fc)}の${pn(p)}を${sq(a.tr,a.tc)}へ${a.pr&&!p.p?'（成る）':''}`;
+    if(cap)reasons.push(`${BN[cap.t]}を取れます。取った駒は持ち駒になり、熟成後に打てます。`);
+    if(a.pr&&!p.p)reasons.push('敵陣で成ると、金に近い動きで攻めを広げられます。');
+    ADV={fr:a.fr,fc:a.fc,tr:a.tr,tc:a.tc};
+  }else if(a.k==='d'){
+    title=`${sq(a.tr,a.tc)}に${pn({t:G.S.H[s][a.hi].t,p:a.pr,s})}を打つ`;
+    if(a.pr)reasons.push('熟成した駒なので、成った状態で打てます。');
+    ADV={tr:a.tr,tc:a.tc};
+  }else if(a.k==='r'){
+    title=`密書の銀を${sq(a.tr,a.tc)}に開く`;
+    reasons.push('伏せていた銀を、今の局面で活きる場所に出します。');
+    ADV={tr:a.tr,tc:a.tc};
+  }else{
+    title='待機（パス）';
+    reasons.push('手番を使わずに様子を見られます。ただし一局に一回だけです。');
+  }
+  if(inCk(n.B,1-s))reasons.push('相手の玉に王手がかかります。');
+  if(a.k!=='p')reasons.push(attacked(n.B,a.tr,a.tc,1-s)?'行き先には相手の駒の利きがあり、取り返される危険があります。':'行き先は安全です。相手の駒の利きがありません。');
+  const known=tagsOf(G.S,a,s).filter(t=>ADVM.st[t]&&ADVM.st[t].n>=2);
+  if(known.length){
+    known.sort((x,y)=>ADVM.st[y].n-ADVM.st[x].n);
+    const x=ADVM.st[known[0]];
+    reasons.push(`過去の対局では、「${TAGN[known[0]]}」手を指した側の勝率は約${Math.round((x.s/x.n+1)/2*100)}%でした（${x.n}局）。`);
+  }else reasons.push('この種類の手は、まだ学習データが少ない状態です。');
+  showAdvice(title,reasons);
+  playAdviceFx(a);
+  if(TUT&&TUT.steps[TUT.i].ok==='advise'&&!TUT.done){TUT.done=true;stopDemo();autoNext(5000);}
+  render();renderTutCard();
+}
+
+/* ================= タイトル ================= */
+function showScreen(id){
+  if(id==='title')stopDemo();
+  for(const sid of['title','game']){
+    const el=$(sid);
+    el.hidden=sid!==id;
+    if(sid===id){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');}
+  }
+}
+function showTitle(){
+  TUT=null;ADV=null;
+  if(G.mode==='sp'){G.over='中断';SPLEFT=0;}
+  $('menu').hidden=false;$('diff').hidden=true;
+  showScreen('title');
+  refreshStats();
+}
+function refreshStats(){
+  $('stats').textContent=`対局 ${LRN.g}　勝ち ${LRN.w}　負け ${LRN.l}　　助言AI 学習局数 ${ADVM.g}`;
+}
+function buildTitle(){
+  const t='ギミック将棋2';
+  $('ttl').innerHTML=[...t].map((ch,i)=>`<span class="${/\d/.test(ch)?'n':''}" style="animation-delay:${0.08*i}s">${ch}</span>`).join('');
+  const pe=$('petals');
+  for(let i=0;i<16;i++){
+    const d=document.createElement('div');
+    d.className='petal';
+    d.style.left=Math.random()*100+'%';
+    d.style.animationDuration=(7+Math.random()*7)+'s';
+    d.style.animationDelay=(-Math.random()*12)+'s';
+    d.style.transform=`scale(${.6+Math.random()*.8})`;
+    pe.appendChild(d);
+  }
+  refreshStats();
+}
+$('mPvp').onclick=()=>startGame('pvp',1,false);
+$('mAi').onclick=()=>{$('menu').hidden=true;$('diff').hidden=false;};
+$('back').onclick=()=>{$('menu').hidden=false;$('diff').hidden=true;};
+document.querySelectorAll('#diff [data-l]').forEach(b=>b.onclick=()=>startGame('ai',+b.dataset.l,$('second').checked));
+$('reset').onclick=()=>{
+  LRN={W:{R:1,B:1,G:1,S:1,N:1,L:1,P:1},g:0,w:0,l:0};saveLearn();ADVM={st:{},g:0};saveAdv();refreshStats();
+};
+
+/* ================= イベント ================= */
+$('board').addEventListener('click',e=>{const el=e.target.closest('.cell');if(el)onCell(+el.dataset.r,+el.dataset.c);});
+['hand0','hand1'].forEach(id=>$(id).addEventListener('click',e=>{
+  const el=e.target.closest('.hp');
+  if(el&&!el.disabled)onHand(+el.dataset.hi);
+}));
+$('pass').onclick=()=>{const a=G.acts.find(x=>x.k==='p');if(a)commit(a);};
+$('open').onclick=()=>{
+  if(!G.acts.some(a=>a.k==='r'))return;
+  SEL=SEL&&SEL.k==='r'?null:{k:'r'};
+  render();
+};
+$('resign').onclick=()=>{
+  if(G.over||TUT)return;
+  G.winner=G.mode==='ai'?G.ai:1-G.turn;
+  G.over=`${sn(1-G.winner)}の投了`;
+  endGame();render();
+};
+$('toTitle').onclick=showTitle;
+
+function overlayOpen(){
+  return ['helpov','modal','promo'].some(id=>!$(id).hidden);
+}
+['helpov','modal','promo'].forEach(id=>{
+  const el=$(id);
+  el.addEventListener('touchmove',e=>{if(e.target===el)e.preventDefault();},{passive:false});
+  el.addEventListener('click',e=>e.stopPropagation());
+});
+/* ================= 学習データの引き継ぎ ================= */
+let DL=null;
+if(window.claude&&window.claude.use){
+  window.claude.use('downloads').then(d=>{DL=d||null;}).catch(()=>{});
+}
+function dataMsg(t){$('dataMsg').textContent=t;}
+function exportText(){
+  return JSON.stringify({app:'gimmick-shogi-2',v:2,lrn:LRN,adv:ADVM,names:NAMES},null,2);
+}
+async function exportLearn(){
+  const data=exportText();
+  if(DL){
+    try{
+      await DL.save({filename:'gimmick-shogi-learn.json',data});
+      dataMsg('学習データを保存しました。');
+      return;
+    }catch(e){
+      if(e&&e.code==='declined'){dataMsg('保存は取り消されました。');return;}
+    }
+  }
+  const ta=$('dataText');
+  ta.hidden=false;ta.value=data;
+  $('pasteRow').hidden=false;
+  dataMsg('ファイルとして保存できない環境です。下の文字列をコピーして、新しい機種で貼り付けてください。');
+}
+function importText(text){
+  let o;
+  try{o=JSON.parse(text);}catch(e){dataMsg('読み込めませんでした（形式が正しくありません）。');return;}
+  if(!o||o.app!=='gimmick-shogi-2'||!o.lrn||!o.lrn.W||!o.adv||!o.adv.st){
+    dataMsg('このゲームの学習データではありません。');return;
+  }
+  const W={};
+  for(const t of['R','B','G','S','N','L','P']){
+    const v=+o.lrn.W[t];
+    W[t]=isFinite(v)?Math.min(1.6,Math.max(0.6,v)):1;
+  }
+  const st={};
+  for(const k of Object.keys(o.adv.st)){
+    const x=o.adv.st[k];
+    if(x&&isFinite(+x.n)&&isFinite(+x.s))st[k]={n:+x.n,s:+x.s};
+  }
+  LRN={W,g:+o.lrn.g||0,w:+o.lrn.w||0,l:+o.lrn.l||0};
+  ADVM={st,g:+o.adv.g||0};
+  if(o.names&&NAME_OPTS.hum.includes(o.names.hum)&&NAME_OPTS.opp.includes(o.names.opp)){
+    NAMES={hum:o.names.hum,opp:o.names.opp};saveNames();syncNameSelects();
+  }
+  saveLearn();saveAdv();refreshStats();
+  $('dataText').hidden=true;$('pasteRow').hidden=true;
+  dataMsg(`学習データを読み込みました（対局 ${LRN.g}、助言AI ${ADVM.g}局分）。`);
+}
+$('exportBtn').onclick=exportLearn;
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  try{importText(await f.text());}catch(err){dataMsg('ファイルを読み込めませんでした。');}
+  e.target.value='';
+};
+$('pasteBtn').onclick=()=>{
+  const show=$('dataText').hidden;
+  $('dataText').hidden=!show;$('pasteRow').hidden=!show;
+  if(show){$('dataText').value='';dataMsg('データを貼り付けて、「この内容を読み込む」を押してください。');}
+};
+$('pasteGo').onclick=()=>{const t=$('dataText').value.trim();if(t)importText(t);else dataMsg('貼り付けられた内容がありません。');};
+
+function syncNameSelects(){
+  $('nameHum').value=NAMES.hum;
+  $('nameOpp').value=NAMES.opp;
+}
+$('nameHum').onchange=e=>{NAMES.hum=e.target.value;saveNames();};
+$('nameOpp').onchange=e=>{NAMES.opp=e.target.value;saveNames();};
+syncNameSelects();
+$('spOpen').onclick=()=>{$('spMenu').hidden=!$('spMenu').hidden;};
+$('spBack').onclick=()=>{$('spMenu').hidden=true;};
+$('mSp3').onclick=()=>{SPTOTAL=SPLEFT=3;startSelfPlay();};
+$('mSp10').onclick=()=>{SPTOTAL=SPLEFT=10;startSelfPlay();};
+$('mTut').onclick=startTutorial;
+$('advise').onclick=advise;
+$('help').onclick=openHelp;
+$('helpClose').onclick=closeHelp;
+$('helpov').addEventListener('click',e=>{if(e.target.id==='helpov')closeHelp();});
+$('helpgrid').innerHTML=HELP.map(([g,t,d],i)=>`<div class="help-item" style="animation-delay:${i*0.07}s"><i>${g}</i><div><b>${t}</b>${d}</div></div>`).join('');
+
+buildTitle();
+if(!hasTutDone())startTutorial();
+</script>
+</body>
+</html>
