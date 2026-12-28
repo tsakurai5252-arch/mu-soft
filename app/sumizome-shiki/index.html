@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>墨染めの四季 ～四つの鍋と、消えた味の行方～</title>
+<style>
+:root{--ink:#2a211a;--card:rgba(252,248,238,.95);--red:#b8402f;--gold:#d8ad55;--accent:#b8402f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;color:#f4ecd8;background:linear-gradient(170deg,#161a2e,#2b2f4a 70%,#3a3350);transition:background 1.2s;user-select:none}
+body.t-spring{--accent:#c2567a;background:linear-gradient(170deg,#3b2a3f,#7a4a63 70%,#c98a9a)}
+body.t-summer{--accent:#b07a10;background:linear-gradient(180deg,#0d1730,#24346a 60%,#4a3a72)}
+body.t-autumn{--accent:#a4501c;background:linear-gradient(160deg,#2f1a12,#6d3420 60%,#a9582a)}
+body.t-winter{--accent:#2f6a9c;background:linear-gradient(170deg,#1b2a3d,#3e5f7e 70%,#8fb5d0)}
+body.t-extra{--accent:#1d1a17;background:radial-gradient(circle at 50% 40%,#3a3a44,#0b0b10 75%)}
+#bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:16px 20px;z-index:1;overflow-y:auto}
+.screen>*{flex-shrink:0;margin:auto}
+#extra-slot{display:none}
+.btn.gray{background:#5b5b5b;color:#bdbdbd;border-color:#333;box-shadow:none}
+body.t-super{--accent:#d6336c;background:linear-gradient(120deg,#ff5e5e,#ffb84d,#f7f25c,#5ee38a,#5ec8ff,#8a6bff,#ff5ec8,#ff5e5e);background-size:300% 300%;animation:rainbow 14s ease infinite}
+@keyframes rainbow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.staff-stage{position:relative;width:min(760px,94%);height:62vh;overflow:hidden;border-radius:14px;background:rgba(0,0,0,.25)}
+.staff-stage::after{content:"";position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle,rgba(255,220,120,.45),transparent 65%);animation:glow 5s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.4}50%{opacity:1}}
+.staff-big{position:absolute;top:6%;left:0;right:0;text-align:center;font-size:clamp(90px,22vh,200px);font-weight:900;color:#f6d77a;text-shadow:0 0 30px rgba(255,220,120,.6);z-index:2;animation:pulse2 4s ease-in-out infinite}
+@keyframes pulse2{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.06);opacity:1}}
+.roll{position:absolute;left:0;right:0;bottom:0;text-align:center;line-height:2.2;font-size:18px;z-index:3;animation:rollUp 22s linear forwards}
+@keyframes rollUp{from{transform:translateY(100%)}to{transform:translateY(-120%)}}
+.roll .big{font-size:clamp(26px,4vh,40px);letter-spacing:.2em;color:#f6d77a}
+.screen.on{display:flex;animation:fade .6s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(-3deg) translateY(-8px)}}
+@keyframes shimmer{to{background-position:200% 0}}
+@keyframes up{0%{opacity:0;transform:translateY(12px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translateY(-80px)}}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-7px,3px)}50%{transform:translate(7px,-3px)}75%{transform:translate(-4px,2px)}}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+@keyframes stamp{0%{transform:scale(1.5);opacity:0}40%{opacity:1}100%{transform:scale(1)}}
+@keyframes pulse{to{opacity:.45}}
+@keyframes rankIn{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.95);opacity:1}100%{transform:scale(1)}}
+#flash{position:fixed;inset:0;background:rgba(184,50,39,.35);opacity:0;pointer-events:none;z-index:50}
+#flash.on{animation:flash .35s ease-out}
+.shake{animation:shake .35s}
+.seal{width:104px;height:104px;border:4px solid var(--red);color:var(--red);font-size:58px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.88);animation:floaty 4s ease-in-out infinite;box-shadow:0 8px 20px rgba(0,0,0,.3);line-height:1}
+h1{font-size:clamp(40px,6.6vw,80px);margin:12px 0 2px;letter-spacing:.14em;background:linear-gradient(90deg,#f4ecd8,#e8c07a,#f4ecd8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 7s linear infinite}
+.sub{letter-spacing:.18em;opacity:.85;margin:0 0 24px}
+h2.head{color:var(--accent);letter-spacing:.2em;margin:0 0 14px;font-size:clamp(22px,3vh,30px)}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;justify-items:center}
+.btn{font-family:inherit;font-size:19px;letter-spacing:.12em;padding:11px 36px;border:2px solid #1d1a17;background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer;transition:transform .15s,background .2s,color .2s;box-shadow:4px 4px 0 rgba(0,0,0,.3)}
+.btn:hover:not(:disabled){transform:translateY(-2px);background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(4,205px);gap:12px 14px;justify-content:center}
+.card{padding:16px 14px;background:var(--card);color:var(--ink);border-radius:14px;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.35);transition:transform .2s,border-color .2s;border:2px solid transparent;text-align:left;font-family:inherit;width:100%}
+.card:hover:not(:disabled){transform:translateY(-5px) rotate(-1deg);border-color:var(--accent)}
+.card:disabled{filter:grayscale(1) brightness(.85);cursor:not-allowed}
+.card .ic{font-size:14px;color:var(--accent);font-weight:900;letter-spacing:.15em}
+.card h3{margin:4px 0 2px;font-size:19px}
+.card .sb{font-size:13px;line-height:1.5;opacity:.85}
+.card .meta{display:block;margin-top:6px;color:var(--accent);font-weight:bold;font-size:13px}
+.card.extra{width:420px;margin-top:10px;background:#1d1a17;color:#f4ecd8}
+.card.extra .ic,.card.extra .meta{color:#e8c07a}
+.panel{background:var(--card);color:var(--ink);border-radius:12px;padding:20px 36px;min-width:min(520px,90%);box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.panel table{width:100%;border-collapse:collapse;font-size:18px}
+.panel td{padding:7px 6px;border-bottom:1px dashed rgba(0,0,0,.2)}
+.panel td:last-child{text-align:right;font-weight:bold;color:var(--accent)}
+.diffbox{display:grid;grid-template-columns:repeat(2,300px);gap:12px}
+.diffbox .card{text-align:center}
+.story{width:min(780px,94%);background:var(--card);color:var(--ink);border-radius:14px;padding:24px 34px;box-shadow:0 16px 40px rgba(0,0,0,.4);cursor:pointer;max-height:70vh;overflow:auto}
+#story-body .seg{margin:0 0 .7em;opacity:.5;transition:opacity .5s;animation:fade .6s ease}
+#story-body .seg.now{opacity:1}
+.story .sc-chap{color:var(--accent);letter-spacing:.15em;font-weight:bold;font-size:15px}
+.story .sc-sub{font-size:14px;opacity:.7;margin-bottom:10px}
+#story-body{font-size:clamp(16px,2.3vh,21px);line-height:2;min-height:11em;letter-spacing:.04em;text-indent:1em}
+.hint{font-size:13px;opacity:.6;text-align:right;margin-top:6px}
+#btn-next{margin-top:16px;opacity:0;pointer-events:none;transition:opacity .4s}
+#btn-next.on{opacity:1;pointer-events:auto}
+#s-play{justify-content:center}
+.progress{width:min(880px,94%);height:6px;margin-bottom:10px;border-radius:4px;background:rgba(0,0,0,.25);overflow:hidden}
+#prog-bar{height:100%;width:0;background:var(--gold);transition:width .5s}
+.hud{width:min(880px,94%);display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:bold;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:var(--card);color:var(--ink);padding:5px 14px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+#hud-hp{color:#c0392b;letter-spacing:.1em}
+#hud-combo{min-width:100px;text-align:right;color:var(--gold);font-size:20px;font-weight:900}
+.timer{width:min(760px,90%);height:10px;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.timer>div{height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .05s linear}
+.timer>div.low{background:#e0301e;animation:pulse .4s infinite alternate}
+.paper{width:min(880px,94%);padding:clamp(14px,4vh,36px) 30px;border-radius:8px;background:var(--card);color:var(--ink);position:relative;text-align:center;box-shadow:0 16px 44px rgba(0,0,0,.4)}
+.paper::before,.paper::after{content:"";position:absolute;top:-6px;bottom:-6px;width:12px;background:var(--accent);opacity:.85;border-radius:3px}
+.paper::before{left:-6px}.paper::after{right:-6px}
+#kana-ruby{font-size:22px;letter-spacing:.35em;color:#7a3b1e;min-height:30px}
+#kanji-text{font-size:clamp(36px,min(8.5vw,12vh),92px);font-weight:900;margin:8px 0 6px;line-height:1.3;word-break:break-all}
+#kanji-text.long{font-size:clamp(26px,min(5vw,8vh),56px)}
+#kanji-text.stamp{animation:stamp .6s ease-out}
+#romaji{font-family:"Courier New",Consolas,monospace;font-size:clamp(16px,min(3vw,4.5vh),30px);letter-spacing:.14em;min-height:44px;margin-top:8px;word-break:break-all}
+.typed{color:var(--red);font-weight:bold}
+.current{color:#c96b00;text-decoration:underline;font-weight:bold}
+.untyped{color:#9d8f80}
+#finale-tag{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:4px 18px;border-radius:999px;font-weight:bold;letter-spacing:.2em;display:none;white-space:nowrap}
+#finale-tag.on{display:block}
+#tray{width:min(880px,94%);min-height:40px;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tag{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);padding:4px 12px;border-radius:6px;font-size:15px;animation:fade .5s}
+.pop{position:absolute;font-weight:900;font-size:28px;pointer-events:none;animation:up 1s ease-out forwards;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.4);z-index:5}
+.pop.bad{color:#ff6a5a}.pop.good{color:#7fe0a0}
+#fx-layer{position:absolute;inset:0;pointer-events:none}
+.guide{margin-top:12px;font-size:13px;opacity:.75;text-align:center}
+.rank{font-size:clamp(80px,min(16vw,24vh),160px);font-weight:900;line-height:1.1;background:linear-gradient(180deg,#f6d77a,#c9a54a 50%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rankIn .9s cubic-bezier(.2,.9,.3,1.2);filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.dish{background:var(--card);color:var(--ink);border-radius:12px;padding:12px 26px;margin:6px 0 14px;text-align:center;min-width:min(520px,90%)}
+.dish b{font-size:24px;color:var(--accent);letter-spacing:.1em}
+.dish p{margin:4px 0 0;font-size:15px;line-height:1.7}
+.help-box{max-width:820px;width:92%;background:var(--card);color:var(--ink);border-radius:12px;padding:28px 40px;line-height:1.9;font-size:16px;max-height:86vh;overflow:auto}
+.help-box h2{color:var(--accent);margin:12px 0 2px;font-size:20px}
+.help-box kbd{background:#fff;border:1px solid #999;border-radius:4px;padding:0 6px;font-family:"Courier New",monospace}
+.ending-text{width:min(760px,94%);background:var(--card);color:var(--ink);border-radius:14px;padding:22px 34px;line-height:2;font-size:17px;margin-bottom:14px}
+@media (max-height:720px){
+  .seal{width:64px;height:64px;font-size:36px}
+  h1{margin:2px 0 0}.sub{margin:0 0 10px}
+  .btn{font-size:16px;padding:7px 24px}
+  .card{padding:10px 12px}.card .sb{display:none}
+  .story{padding:14px 24px}
+  #story-body{font-size:15px;line-height:1.7}
+  .panel{padding:12px 24px}.panel table{font-size:15px}
+  .dish{padding:6px 16px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="flash"></div>
+
+<!-- タイトル -->
+<section id="s-title" class="screen on">
+  <button class="btn" id="btn-titles" style="position:absolute;top:14px;right:16px;font-size:15px;padding:7px 18px">称号</button>
+  <div class="seal">墨</div>
+  <h1>墨染めの四季</h1>
+  <p class="sub">～ 四つの鍋と、消えた味の行方 ～</p>
+  <div class="menu">
+    <button class="btn primary" id="btn-start">献立をめぐる</button>
+    <button class="btn" id="btn-gallery">献立帳</button>
+    <button class="btn" id="btn-extra">未踏の地</button>
+    <button class="btn" id="btn-diff">修行：板前</button>
+    <button class="btn" id="btn-help">手引き</button>
+    <button class="btn" id="btn-mute">音：ON</button>
+    <button class="btn" id="btn-reset">記録を白紙に戻す</button>
+  </div>
+</section>
+
+<!-- 話選択 -->
+<section id="s-chap" class="screen">
+  <h2 class="head">話を選ぶ</h2>
+  <div class="grid" id="chap-grid"></div>
+  <div id="extra-slot"></div>
+  <div class="row"><button class="btn" id="btn-chap-back">戻る</button></div>
+</section>
+
+<!-- 物語 -->
+<section id="s-story" class="screen">
+  <div class="story" id="story-box">
+    <div class="sc-chap" id="story-chap"></div>
+    <div class="sc-sub" id="story-sub"></div>
+    <div id="story-body"></div>
+    <div class="hint">クリックまたは Enter で読み飛ばし</div>
+  </div>
+  <button class="btn primary" id="btn-next">筆を執る</button>
+</section>
+
+<!-- プレイ -->
+<section id="s-play" class="screen">
+  <div class="progress"><div id="prog-bar"></div></div>
+  <div class="hud">
+    <div class="chip" id="hud-chap"></div>
+    <div class="chip" id="hud-prog"></div>
+    <div class="chip" id="hud-hp"></div>
+    <div class="chip" id="hud-score"></div>
+    <div class="chip" id="hud-time"></div>
+    <div id="hud-combo"></div>
+  </div>
+  <div class="timer"><div id="timer-bar"></div></div>
+  <div class="paper" id="paper">
+    <div id="finale-tag"></div>
+    <div id="kana-ruby"></div>
+    <div id="kanji-text"></div>
+    <div id="romaji"></div>
+  </div>
+  <div id="tray"></div>
+  <div id="fx-layer"></div>
+  <div class="guide">Esc：話の選択へ　／　綴った言葉は鍋に加わります</div>
+</section>
+
+<!-- 話のまとめ -->
+<section id="s-clear" class="screen">
+  <div id="clear-rank" class="rank">C</div>
+  <div id="clear-title" style="font-size:22px;font-weight:bold;margin:4px 0 10px;letter-spacing:.15em"></div>
+  <div class="dish"><b id="clear-dish"></b><p id="clear-desc"></p></div>
+  <div class="panel"><table id="clear-table"></table></div>
+  <div class="row">
+    <button class="btn primary" id="btn-clear-next"></button>
+    <button class="btn" id="btn-clear-retry">もう一度</button>
+    <button class="btn" id="btn-clear-chap">話の選択</button>
+  </div>
+</section>
+
+<!-- 気力尽きる -->
+<section id="s-fail" class="screen">
+  <div class="seal" style="color:#333;border-color:#333">墨</div>
+  <h2 class="head" style="margin-top:14px">手が止まった</h2>
+  <p style="max-width:560px;text-align:center;line-height:1.9">墨が鍋の縁まで広がり、小梅は一度膝をついた。けれど献立帳の文字はまだ消えていない。息を整え、もう一度台所に立とう。</p>
+  <div class="row">
+    <button class="btn primary" id="btn-fail-retry">立ち直る</button>
+    <button class="btn" id="btn-fail-chap">話の選択</button>
+  </div>
+</section>
+
+<!-- 献立帳 -->
+<section id="s-gallery" class="screen">
+  <h2 class="head">献立帳</h2>
+  <div class="panel"><table id="gallery-table"></table></div>
+  <div class="row"><button class="btn" id="btn-gallery-back">戻る</button></div>
+</section>
+
+<!-- 終幕 -->
+<section id="s-ending" class="screen">
+  <h2 class="head">墨は晴れぬ</h2>
+  <div class="ending-text" id="ending-text"></div>
+  <div class="panel"><table id="ending-table"></table></div>
+  <div class="row"><button class="btn primary" id="btn-ending-back">タイトルへ</button></div>
+</section>
+
+<!-- Extra -->
+<section id="s-extra" class="screen">
+  <h2 class="head">Extra</h2>
+  <div class="grid" id="extra-grid"></div>
+  <div class="row"><button class="btn" id="btn-extra-back">戻る</button></div>
+</section>
+
+<!-- 称号 -->
+<section id="s-titles" class="screen">
+  <h2 class="head">称号</h2>
+  <div class="panel"><table id="titles-table"></table></div>
+  <div class="row"><button class="btn" id="btn-titles-back">戻る</button></div>
+</section>
+
+<!-- スタッフロール -->
+<section id="s-staff" class="screen">
+  <div class="staff-stage" id="staff-stage"><div class="staff-big" id="staff-big"></div><div class="roll" id="staff-roll"></div></div>
+  <button class="btn primary" id="btn-staff-next" style="opacity:0;pointer-events:none">つぎへ</button>
+</section>
+
+<!-- 手引き -->
+<section id="s-help" class="screen">
+  <div class="help-box">
+    <h2>手引き</h2>
+    <p>各話は物語から始まります。読み終えると、物語の中の言葉が綴る課題として現れます。表示された漢字の読みを、ローマ字で綴ってください。</p>
+    <p>「し」は <kbd>shi</kbd> / <kbd>si</kbd>、「ん」は <kbd>nn</kbd> か <kbd>n</kbd>、「っ」は次の子音を重ねて <kbd>kka</kbd> のように打ちます。記号は 、→<kbd>,</kbd>　。→<kbd>.</kbd>　「→<kbd>[</kbd>　」→<kbd>]</kbd>　ー→<kbd>-</kbd>　・→<kbd>/</kbd></p>
+    <h2>気力</h2>
+    <p>打ち間違いや時間切れで、気力（♥）が一つ減ります。尽きるとその話は最初から綴り直しです。</p>
+    <h2>話の解放</h2>
+    <p>各季節には二つの話があります。一つ目の話で、修行の段階ごとに定められたランク以上を取ると、二つ目が開きます。（見習い：C ／ 板前：B ／ 名人：A ／ 鬼料理：S）</p>
+    <h2>Extra</h2>
+    <p>四季八話をすべて、いま選んでいる修行の段階で綴り終えると、終幕「墨は晴れぬ」が開きます。</p>
+    <div class="row"><button class="btn" id="btn-help-back">戻る</button></div>
+  </div>
+</section>
+
+<script>
+/* ==================== データ ==================== */
+const KANA={
+'あ':['a'],'い':['i'],'う':['u'],'え':['e'],'お':['o'],
+'か':['ka'],'き':['ki'],'く':['ku'],'け':['ke'],'こ':['ko'],
+'さ':['sa'],'し':['shi','si'],'す':['su'],'せ':['se'],'そ':['so'],
+'た':['ta'],'ち':['chi','ti'],'つ':['tsu','tu'],'て':['te'],'と':['to'],
+'な':['na'],'に':['ni'],'ぬ':['nu'],'ね':['ne'],'の':['no'],
+'は':['ha'],'ひ':['hi'],'ふ':['fu','hu'],'へ':['he'],'ほ':['ho'],
+'ま':['ma'],'み':['mi'],'む':['mu'],'め':['me'],'も':['mo'],
+'や':['ya'],'ゆ':['yu'],'よ':['yo'],
+'ら':['ra'],'り':['ri'],'る':['ru'],'れ':['re'],'ろ':['ro'],
+'わ':['wa'],'を':['wo'],'ん':['n','nn'],
+'が':['ga'],'ぎ':['gi'],'ぐ':['gu'],'げ':['ge'],'ご':['go'],
+'ざ':['za'],'じ':['ji','zi'],'ず':['zu'],'ぜ':['ze'],'ぞ':['zo'],
+'だ':['da'],'で':['de'],'ど':['do'],
+'ば':['ba'],'び':['bi'],'ぶ':['bu'],'べ':['be'],'ぼ':['bo'],
+'ぱ':['pa'],'ぴ':['pi'],'ぷ':['pu'],'ぺ':['pe'],'ぽ':['po']
+};
+const YOON={
+'きゃ':['kya'],'きゅ':['kyu'],'きょ':['kyo'],'しゃ':['sha','sya'],'しゅ':['shu','syu'],'しょ':['sho','syo'],
+'ちゃ':['cha','tya'],'ちゅ':['chu','tyu'],'ちょ':['cho','tyo'],'にゃ':['nya'],'にゅ':['nyu'],'にょ':['nyo'],
+'ひゃ':['hya'],'ひゅ':['hyu'],'ひょ':['hyo'],'みゃ':['mya'],'みゅ':['myu'],'みょ':['myo'],
+'りゃ':['rya'],'りゅ':['ryu'],'りょ':['ryo'],'ぎゃ':['gya'],'ぎゅ':['gyu'],'ぎょ':['gyo'],
+'じゃ':['ja','zya'],'じゅ':['ju','zyu'],'じょ':['jo','zyo'],'びゃ':['bya'],'びゅ':['byu'],'びょ':['byo'],
+'ぴゃ':['pya'],'ぴゅ':['pyu'],'ぴょ':['pyo']
+};
+const PUNCT={'、':',','。':'.','「':'[','」':']','！':'!','？':'?','％':'%','ー':'-','・':'/','（':'(','）':')','：':':'};
+const ALLOWED=/^[a-z,.\[\]!?%\-\/():]$/;
+
+const HP_MAX=8;
+/* th：この修行で「二つ目の話」を開くのに必要な、一つ目のランク */
+const DIFF=[
+ {name:'見習い',mult:1.8,th:'C',desc:'時間にゆとりがあります。台所の道具に慣れるための段階です。'},
+ {name:'板前',mult:1.3,th:'B',desc:'ほどよい速さで綴ります。まずはここから始めましょう。'},
+ {name:'名人',mult:1.0,th:'A',desc:'時間は並の長さ。正確さを求められる段階です。'},
+ {name:'鬼料理',mult:0.75,th:'S',desc:'時間は短く、墨鬼の墨が鍋を追い立てます。'}
+];
+const RANK_ORDER=['C','B','A','S','SS'];
+const KEY='sumizome_shiki_v1';
+
+const SEASONS=[
+ {name:'春',theme:'t-spring',fx:'sakura'},
+ {name:'夏',theme:'t-summer',fx:'firefly'},
+ {name:'秋',theme:'t-autumn',fx:'leaf'},
+ {name:'冬',theme:'t-winter',fx:'snow'}
+];
+
+/* 話データ：季節ごとに二話（index 季節*2 + 0/1）。index 8 は Extra */
+const CH=[
+{season:0,title:'第一話　桜の門',sub:'春・山あいの宿「四季庵」',dish:'桜餅',
+ story:'山あいの宿「四季庵」の門前で、小梅は足を止めた。散りかけの桜が石畳を白く染めている。宿の主人が言うには、師匠の料理人は春の終わりに忽然と姿を消したという。厨の鍋底から墨が湧き、味を吸い取る鬼が現れたのだ。小梅は前掛けを締め直し、古い台所へ入る。かまどに火を入れ、師匠の献立帳を開くと、最初の頁に春の手順がびっしりと書かれていた。まずはこの一皿を取り戻すのだ。小梅は筆を握りしめ、花びらの舞う窓を見上げた。',
+ phrases:[['門前','もんぜん'],['石畳','いしだたみ'],['鍋底','なべぞこ'],['花びら','はなびら'],['献立帳','こんだてちょう'],['桜','さくら']],
+ finale:['春の味を取り戻す','はるのあじをとりもどす'],
+ desc:'墨を拭い去った、やさしい桜の香りの一皿。'},
+{season:0,title:'第二話　花冷えの膳',sub:'春・雨の蔵',dish:'花冷えの汁',
+ story:'春の名残の冷たい雨が降っていた。四季庵の裏の蔵から、墨で汚れた古い膳が見つかる。膳には、花冷えの夜に出すはずだった汁と菜が描かれていた。宿の娘が言う。「墨鬼は、温かいものを冷ます鬼だそうです」。小梅は雨に濡れた蔵の戸を開け、薄暗い棚を探った。見つかったのは、若葉と豆腐を描いた古い書き付けである。冷えた体に汁の湯気を取り戻すには、季節の言葉を正しく綴るしかない。小梅は膳を抱え、雨音に耳を澄ました。',
+ phrases:[['花冷え','はなびえ'],['若葉','わかば'],['豆腐','とうふ'],['蔵の戸','くらのと'],['雨音','あまおと'],['汁の湯気','しるのゆげ']],
+ finale:['花冷えの膳を整える','はなびえのぜんをととのえる'],
+ desc:'雨上がりの蔵で整えた、ほのかに温かい汁物。'},
+{season:1,title:'第三話　風鈴の河原',sub:'夏・祭りの河原',dish:'冷や素麺',
+ story:'真夏の河原は、蝉の声に満ちていた。村の祭りで、墨鬼が屋台の汁鍋を盗んだという。小梅は麦藁帽子を押さえ、橋の袂で子どもから話を聞く。鬼は夕暮れに現れ、涼しい風を墨で塗りつぶすらしい。屋台の親父は桶に氷を浮かべ、そうめんを冷やしていた。「鬼が来たら、この桶を蹴飛ばしてやれ」と笑う。小梅は濡れた手拭いで額を拭い、鍋の火をもう一度点けた。風鈴の音が鳴るたび、墨の匂いが遠のいていく。',
+ phrases:[['麦藁帽子','むぎわらぼうし'],['手拭い','てぬぐい'],['氷','こおり'],['素麺','そうめん'],['風鈴','ふうりん'],['夕暮れ','ゆうぐれ']],
+ finale:['涼やかな一椀を仕上げる','すずやかないちわんをしあげる'],
+ desc:'風鈴の音とともに出された、冷たく澄んだ素麺の一椀。'},
+{season:1,title:'第四話　土用の川辺',sub:'夏・川沿いの茶店',dish:'鰻の蒲焼',
+ story:'土用の丑の日、川は夕陽に赤く染まっていた。小梅は鰻を焼く煙を追いかけ、川辺の茶店を訪ねる。店の主人は、墨鬼が鰻の寝床を汚したせいで、どの店も精がつかないと嘆いていた。「鬼は鰻の匂いが大嫌いでね」。小梅は笹の葉で包んだ握り飯を受け取り、川を遡る。水音に混じって、かすかな笛の音が聞こえる。流れの底に、墨の筋が揺らめいていた。小梅は草鞋の紐を結び直し、瀬を渡る決意を固めた。ここで夏の精を取り戻さなければ、四つの鍋は揃わない。',
+ phrases:[['土用','どよう'],['鰻','うなぎ'],['笹の葉','ささのは'],['握り飯','にぎりめし'],['水音','みずおと'],['草鞋','わらじ']],
+ finale:['夏の精を取り戻す','なつのせいをとりもどす'],
+ desc:'川の流れを思わせる、香ばしい鰻の蒲焼。'},
+{season:2,title:'第五話　錦の峡谷',sub:'秋・紅葉の山路',dish:'栗ご飯',
+ story:'谷一面が錦に染まる朝、小梅は山路を登っていた。背負った籠には、村人から預かった薬草と穀物が詰まっている。墨鬼は実りを黒く塗る鬼だと、道端の地蔵が教えてくれた気がした。峠の茶屋で、旅の僧が湯呑みを傾けて言う。「鬼は月の明るい夜に好んで現れる」。小梅は灯りを手に、石段を下る。足元の落ち葉は思いのほか深く、一歩ごとに秋の香りが立ちのぼった。谷底の澄んだ水に、赤い葉が一枚、流れてゆく。',
+ phrases:[['錦','にしき'],['薬草','やくそう'],['地蔵','じぞう'],['湯呑み','ゆのみ'],['石段','いしだん'],['赤い葉','あかいは']],
+ finale:['谷の錦を取り戻す','たにのにしきをとりもどす'],
+ desc:'谷の香りを閉じ込めた、ほくほくの栗ご飯。'},
+{season:2,title:'第六話　月見の卓',sub:'秋・十五夜の縁側',dish:'月見団子',
+ story:'十五夜の宵、四季庵の縁側には薄の穂が揺れていた。小梅は団子を並べながら、墨鬼の気配を探る。月明かりが庭の池を照らすと、水面に墨の影がゆらりと浮かんだ。宿の女将が言う。「鬼は、丸いものを欠かしたがるのです」。小梅は月見団子を一つ割り、白い餡をのぞかせた。秋刀魚は炭火で焼けて香ばしい。虫の声が一斉に高まり、夜気がひんやりと肌を撫でる。団子と酒を盛った盆を手に、小梅は池の前にひざまずいた。',
+ phrases:[['薄の穂','すすきのほ'],['団子','だんご'],['白い餡','しろいあん'],['虫の声','むしのこえ'],['夜気','やき'],['炭火','すみび']],
+ finale:['欠けた月を満ちさせる','かけたつきをみちさせる'],
+ desc:'欠けた月を映す、ふっくら白い月見団子。'},
+{season:3,title:'第七話　雪の山道',sub:'冬・白銀の峠',dish:'猟師の焼き味噌',
+ story:'雪の降り積もる夜、小梅は最後の山道を登った。白銀の峰の頂には、墨鬼の棲む古い鍋があるという。吐く息は白く、指先は凍えて筆が震える。途中の炭焼き小屋で、若い猟師が言った。「鬼は寒さを好むのさ。温もりを失った者から、味を奪うんだ」。小梅は湯気の立つ茶を両手で包み、足袋を履き直す。雪明かりの道は静まり返り、遠くで鹿が鳴いた。峠の向こうに、ほのかな灯りが見える。',
+ phrases:[['白銀','はくぎん'],['炭焼き','すみやき'],['足袋','たび'],['雪明かり','ゆきあかり'],['鹿','しか'],['峠','とうげ']],
+ finale:['雪道の果てに灯をともす','ゆきみちのはてにあかりをともす'],
+ desc:'炭火でじっくり焼いた、香ばしい味噌の一皿。'},
+{season:3,title:'第八話　湯の宿の鍋',sub:'冬・湯けむりの宿',dish:'寄せ鍋',
+ story:'湯けむりの立つ温泉宿で、小梅は最後の鍋を囲んでいた。白菜と葱を刻み、昆布の出汁をゆっくり煮出す。墨鬼の正体は、四季の味を忘れた人の心の影だと、宿の老人が語った。寒椿が障子の向こうで赤く咲いている。小梅は木の蓋を開け、立ちのぼる湯気に目を細めた。そこには、四季をめぐってきた料理人たちの顔が浮かんでいるようだった。最後の一椀を仕上げるには、春から冬まで綴った言葉を、すべて鍋に込めるしかない。',
+ phrases:[['湯けむり','ゆけむり'],['白菜','はくさい'],['昆布','こんぶ'],['寒椿','かんつばき'],['木の蓋','きのふた'],['障子','しょうじ']],
+ finale:['四つの季節を鍋に込める','よっつのきせつをなべにこめる'],
+ desc:'四季の味が一つに溶け合った、湯気の立つ寄せ鍋。'},
+{season:4,title:'終 ―墨鬼の墨―',sub:'Extra・墨の海の果て',dish:'墨染めの御膳',
+ story:'四つの季節の献立が揃うと、墨の海が空の底から押し寄せた。墨鬼が姿を現し、小梅に問いかける。「味を忘れた世界で、お前は何を作る」。小梅は献立帳を広げ、春の桜、夏の風鈴、秋の錦、冬の湯気を一つずつ読み上げる。墨鬼の墨が揺らぎ、鍋の縁に白い光が差した。師匠の声が遠くから聞こえる。「綴り続けなさい、それが料理だ」。小梅は筆を握り、最後の一行を書き始める。墨は薄れ、四季の味が広がってゆく。',
+ phrases:[['墨鬼','すみおに'],['献立帳','こんだてちょう'],['白い光','しろいひかり'],['師匠の声','ししょうのこえ'],['最後の一行','さいごのいちぎょう'],['四季の味','しきのあじ']],
+ finale:['墨を溶かし四季を結ぶ','すみをとかししきをむすぶ'],
+ desc:'墨を溶かし、四季を結んだ、ただ一つの御膳。'},
+{season:4,title:'終　墨洗いの釜',sub:'Extra・墨の底の釜',dish:'墨洗いの粥',
+ story:'墨の海が退いた跡には、黒く固まった大地が広がっていた。その底から、小梅は古い釜を見つける。ふたを開けると、冷え切った粥が残っている。墨鬼が大切に隠していたものらしい。釜の縁には、かすれた文字で「まずは一椀」と刻まれていた。やがて墨の奥から、ぼろぼろの前掛けをまとった老人が現れる。「その釜は、わしが鬼に奪われた店のものだ」。小梅は釜を抱え、炭の火を起こす。粥を温め直す音が、墨の大地に静かに響いた。湯気の向こうで、老人の目がふと和らぐ。小梅は椀を差し出し、ゆっくりと頭を下げた。',
+ phrases:[['墨の底','すみのそこ'],['古い釜','ふるいかま'],['炭の火','すみのひ'],['湯の音','ゆのおと'],['前掛け','まえかけ'],['一椀','いちわん']],
+ finale:['墨を流して光を灯す','すみをながしてひかりをともす'],
+ desc:'墨を洗い流した釜で温めた、ほっとする白い粥。'},
+{season:4,title:'超一　虹の厨',sub:'超Extra・虹色の異世界',dish:'虹色の御膳',
+ story:'墨の海が引いた先に、七色の空が広がっていた。そこは味がそのまま色になる異世界、虹の厨である。赤い苺の香り、黄の栗、緑の葉、青い水、紫の葡萄。小梅は見たこともない食材に目を見張った。厨の奥から、白い前掛けの少年が歩み寄る。「ここでは、季節は一度に咲くんだ。きみの四季を、ここで見せてくれ」。小梅は献立帳を開き、虹の光に文字を重ねた。文字は色を帯びて、宙に浮かび上がる。',
+ phrases:[['虹の厨','にじのくりや'],['七色の空','なないろのそら'],['苺の香り','いちごのかおり'],['葡萄','ぶどう'],['白い前掛け','しろいまえかけ'],['色を帯びる','いろをおびる']],
+ finale:['季節は一度に咲く','きせつはいちどにさく'],
+ desc:'一度に咲いた四季が、ひと椀に溶け合った虹色の御膳。'},
+{season:4,title:'超二　虹色の献立帳',sub:'超Extra・虹の果て',dish:'虹色の献立',
+ story:'虹の厨の少年は、実は墨鬼に奪われた最初の料理人だった。彼の名は、もう誰も呼ばない。少年は四季の献立帳の最後の頁を開き、白紙に一行を綴る。「ここから先は、きみが決める味だ」。小梅は頷き、春の桜から冬の雪までを虹の光で重ねた。すると七色の鍋が、ゆっくりと湯気を立てる。墨鬼は笑っていた。それは、恐れではなく、待ちわびた顔だった。小梅は最後の言葉を筆に乗せる。',
+ phrases:[['白紙','はくし'],['最初の料理人','さいしょのりょうりにん'],['七色の鍋','なないろのなべ'],['湯気を立てる','ゆげをたてる'],['待ちわびた','まちわびた'],['最後の言葉','さいごのことば']],
+ finale:['虹色の味で四季を結ぶ','にじいろのあじでしきをむすぶ'],
+ desc:'墨鬼と小梅が、ともに仕上げた虹色の献立。'}
+];
+const EXTRA=8, EXTRA2=9, SUPER=10, SUPER2=11;
+/* 各ステージのエンディング（約450字） */
+const ENDS=[
+"墨鬼が鍋底へ沈んでいくと、厨には春の光が戻ってきた。小梅は桜餅の包みを解き、ほのかな甘い香りを確かめる。宿の主人は涙を拭いながら、奥の座敷から師匠の古い箸を持ち出してきた。「あの人は、いつも春の一皿から始めたんです」。小梅は箸を受け取り、献立帳の最初の頁にそっと指を置く。墨で汚れていた文字が、少しずつ色を取り戻していく。門の外では、残っていた桜がひとひら、風に乗って庭へ舞い降りた。小梅は前掛けの紐を結び直し、次の季節を思い描く。春は終わったが、味はまだ始まったばかりだった。台所の窓から見える山並みは、薄い霞に包まれている。その霞の向こうに、夏の気配がかすかに漂っていた。小梅は筆を置き、深く息を吸う。ここから先は、一皿ずつ鍋を囲む人々の顔を思い出しながら綴ればいい。師匠の帰りを待つ宿の人々のために、今日の一皿を丁寧に仕上げよう。",
+"雨上がりの蔵から運び出した膳に、温かな汁を注ぐと、湯気がふわりと立ちのぼった。宿の娘は両手を合わせ、「冷えていた座敷が、少し明るくなりました」と微笑む。小梅は豆腐を崩さぬよう、そっと椀へ移していく。若葉の香りが薄くにじみ、墨の匂いは遠くへ消えていった。古い書き付けには、花冷えの夜を過ごす客への思いやりが、細い字で綴られていた。料理人は味だけでなく、人の心の寒さにも気づかなければならない。小梅はそう教えられた気がした。雨音が次第に小さくなり、軒先から雫が一つ落ちる。その音を合図に、宿の人々が次々と膳の前に集まってきた。誰もが箸を取り、静かに汁をすする。蔵の奥で眠っていた古い膳は、ようやく役目を果たしたのだ。小梅は胸の奥に灯った温かさを確かめ、次に訪れる季節の気配へ目を向けた。風が変わり、川の方から蝉の声が届いている。もう夏が来ている。",
+"墨鬼の影が河原から退くと、風鈴が一斉に鳴り出した。屋台の親父は氷の桶を抱え、子どもたちに冷たいそうめんを配る。「ほら、こっちも食え」。笑い声が川面に跳ね、夕暮れの空が橙から藍へ溶けていく。小梅は濡れた手拭いで額を拭い、鍋の蓋をそっと開けた。冷や素麺の汁は、澄んだ出汁に柚子の香りを添えてある。一口すすると、体の芯まで涼しさが届いた。墨鬼の墨は、暑さに耐えかねた人々の溜め息から生まれていたのだと、屋台の親父が静かに言う。だから、涼を分け合えば墨は薄れる。小梅は椀を配りながら、誰もが少しずつ笑顔を取り戻していくのを見守った。蝉の声が遠のき、代わりに虫の音が草むらから聞こえ始める。季節は、もう次へ移ろうとしていた。川辺に吹く風は、ほんの少しだけ秋の匂いを含んでいる。小梅はその風を胸いっぱいに吸い込み、次の鍋の支度に取りかかった。",
+"川の底にゆれていた墨の筋は、鰻の蒲焼きの香りに包まれて、ついに消えていった。茶店の主人は、焼き上がった鰻を笹の葉に載せ、両手で小梅に差し出す。「この香りが、あの鬼の嫌いなものさ」。小梅は一口いただき、身の締まった旨味に思わず目を細めた。精のついた体は、人の心を強くする。店の前を通る旅人たちが、次々と暖簾をくぐっていく。水音が川の流れと重なり、夏の午後はゆるやかに傾いた。小梅は草鞋の紐を解き、足の裏に伝わる石のぬくもりを感じる。瀬を渡った先には、秋の山が色づき始めていた。鰻の香りを記憶に刻み、小梅は献立帳にそっと一行を加える。夏の精は、人から人へと受け継がれてゆくものだ。主人に礼を述べ、小梅は握り飯の包みを懐にしまった。夕焼けの空に、一羽の鷺がゆっくりと飛んでいく。その影を追って、小梅は次の山道へと足を向けた。",
+"谷底の澄んだ水に浮かんでいた赤い葉は、やがて小さな淵に溜まり、そこから墨の源が現れた。だが墨は、刺すような黒さではなく、ぼんやりと霞む灰色をしていた。地蔵の前で手を合わせる村人がいる。「ここは、昔から実りを祈った場所です」。小梅は籠から薬草と穀物を取り出し、地蔵の足元に並べた。峠の僧が静かに経を唱え始めると、谷の錦が一斉にさざめく。落ち葉は風に舞い、石段に敷かれた道を金色に彩った。墨は次第に薄れ、谷の底から柔らかな光が差し込む。小梅は、栗ご飯の炊き方を思い出しながら、湯呑みに温かい茶を注いだ。実りを分け合う心こそが、どんな鬼よりも強い料理の力なのだ。赤い葉をもう一度水に流し、小梅は手を合わせる。山の錦はまだ褪せていない。冬の気配が近づく前に、この谷の味を、村人たちとともに仕上げよう。",
+"十五夜の月が池の水面を白く照らすと、墨の影は音もなくほどけていった。女将が盆を受け取り、団子の列を一つずつ確かめる。「欠けた月も、こうして見上げれば十分に美しいものです」。小梅は割った団子の白い餡を、そっと月へ向けた。秋刀魚の香ばしい煙が庭を漂い、虫の声が一段と澄んで響く。池の前にひざまずいた小梅は、額に触れる夜気の冷たさに目を閉じた。墨鬼は、欠けたものばかりを数えて、満ちているものを見ようとしなかったのかもしれない。縁側に腰を下ろした旅人たちが、団子を手に笑い合う。その笑い声に誘われるように、雲の切れ間から満月がゆっくりと姿を現した。小梅は献立帳を開き、秋の最後の一行を書き入れる。欠けた月を満ちさせるのは、人の手と心だ。冬の風が、もう遠くの山で鳴っている。小梅は盆を片付けながら、雪の山道へ思いを馳せた。",
+"峠の向こうの灯りに近づくと、雪は静かに降りやみ、星空が広がった。炭焼き小屋の猟師は、焼き味噌の香りを漂わせ、小梅を囲炉裏の傍へ招き入れる。「山は、寒さを越えた者にしか実りをくれない」。小梅は凍えた指先を火に近づけ、じわじわと戻る感覚に息をついた。猟師が差し出した味噌は、炭火でこんがりと焦げ目がつき、香ばしい甘みが舌に広がる。墨鬼の気配は、雪明かりの向こうでためらうように揺れていた。小梅は立ち上がり、灯りの見える方へ歩き出す。鹿が一度だけ鳴き、雪を踏む音が夜の静けさに溶けていく。峠を越える頃には、夜明けの白さが東の空を染め始めていた。鍋はもう、すぐそこにある。小梅は懐の献立帳を押さえ、最後の坂を登りきった。雪の果てに、かすかな灯りが揺れている。それは、師匠が残した道しるべに違いなかった。",
+"湯けむりの向こうで、寄せ鍋がゆっくりと煮え立っていた。白菜の甘み、葱の香り、昆布の出汁が一つに溶け合い、宿中に温かな匂いが広がる。老人は椀に一杯を注ぎ、「四季の味は、一つずつ覚えるものではない。重ねて食べてこそ、身につくのだ」と言った。小梅は椀を両手で包み、春の桜、夏の風鈴、秋の錦、冬の湯気を思い返す。墨鬼の影は、もう障子の向こうに見えなかった。寒椿が赤く咲き、雪の粒が静かに庭へ降りてくる。宿の娘が、師匠の献立帳の最後の頁を開いた。そこには、白紙のまま残された一行があった。小梅はその空白を見つめ、筆を取る。四季をめぐってきた料理人たちの顔が、湯気の中でひとりずつ笑っていた。鍋の蓋を閉じると、ことりと小さな音がして、宿は深い静けさに包まれた。",
+"墨の海が引いていくと、空は一面の白に包まれた。墨鬼は小梅の前で、ゆっくりと膝をつく。「味を忘れた世界に、味を取り戻す者がいるとは」。その声には怒りも恐れもなく、ただ長い眠りから覚めた者のような響きがあった。小梅は献立帳を胸に抱き、首を振る。「鬼も、本当は味を求めていたのですね」。墨鬼の影が薄れ、鍋の底から一粒の白い光が浮かび上がる。それは、師匠が最初に作った一椀の温もりだった。小梅は光をそっと両手で掬い、椀へ移す。湯気が立ち、墨の匂いは完全に消えた。四季の献立は一冊に束ねられ、師匠の筆跡がその最後に添えられている。「綴り続けなさい、それが料理だ」。小梅は深く頭を下げ、献立帳を閉じた。墨は晴れていない。けれど、その奥に確かな光が残っている。まだ見ぬ味を探す旅は、ここから始まるのだ。",
+"墨の底に沈んでいた古い釜を掘り起こすと、中には冷たく固まった粥が残っていた。墨を流し、炭の火で温め直すと、白い湯気が静かに上がる。鬼の涙と呼ばれた墨の雫が、粥の表面で虹色にきらめいた。「この釜は、鬼が一番大切にしていたものなのです」。どこからか老いた声が聞こえる。振り向くと、墨をまとった老人が小さく笑っていた。彼は昔の料理人で、鬼に味を奪われた者のなれの果てだという。小梅は粥を椀に移し、老人へそっと差し出した。一口すすった老人の目から、墨色の涙がこぼれ落ちる。その涙は床に触れると、白い花びらに変わった。墨の底には、まだ語られていない物語が眠っている。小梅は釜を抱え、光の差す方へ歩き出した。鬼の釜が、もう一度温かく灯る日を夢見ながら。",
+"七色の空の下、虹の厨の少年は、白い前掛けを揺らして小梅を招く。「ここでは、どんな季節も一度に咲く。苺の香りの次に、栗の甘さが届くんだ」。小梅は差し出された葡萄を口に含み、思わず声を上げた。味が色となって、目の前に広がっていく。赤は春の桜、黄は秋の実り、青は夏の水。小梅が綴った言葉は、宙に浮かび、虹の光に溶けていった。少年は嬉しそうに頷き、厨の奥にある大きな鍋を指差す。「あれは、まだ誰も味を知らない鍋なんだ」。鍋の縁には、墨で描かれた四つの季節の印が残っている。小梅は献立帳を開き、その印をそっと指でなぞった。墨鬼が奪った味は、この虹の世界で新しく生まれ変わっていたのだ。少年の笑顔が、湯気の向こうでやわらかくほどける。",
+"白紙の一行に、虹色の筆跡が少しずつ現れる。少年は最初の料理人の名を、ようやく思い出したように口にした。その名を呼ぶと、墨鬼はゆっくりと頭を垂れ、七色の鍋の縁に指先を触れさせた。「ずっと、味を忘れぬ誰かを待っていた」。小梅は春から冬までの献立を、ひと筆ずつ虹の光に重ねていく。桜の淡い紅、夏の風鈴の水色、秋の錦の金、冬の湯気の白。それらが一つになったとき、鍋がふわりと湯気を立てた。湯気は空へ昇り、四季の景色を映し出す。小梅は、もう墨を恐れてはいなかった。料理は、食べる人の心に残る色なのだと知ったからだ。少年は深く一礼し、小梅の背中を押す。「さあ、あなたの味で、この世界を満たして」。小梅は筆を握り直し、最後の一句を綴り始めた。虹の空に、献立帳の文字がひとつずつ灯っていく。"
+];
+/* 称号（ステージ順） */
+const TITLES=['桜門の見習い','花冷えの手','風鈴を鳴らす者','土用の川守','錦の山路人','月を欠かさぬ者','白銀の灯し手','湯けむりの料理人','墨鬼と語る者','墨洗いの釜守','虹の厨の客人','虹色の献立帳'];
+const SEASON_OF=ci=>ci>=EXTRA?4:Math.floor(ci/2);
+
+/* ==================== 状態 ==================== */
+const $=id=>document.getElementById(id);
+const defaultSave=()=>({r:[{},{},{},{}]});
+let SAVE=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');return d&&d.r?d:defaultSave();}catch(e){return defaultSave();}})();
+function saveData(){try{localStorage.setItem(KEY,JSON.stringify(SAVE));}catch(e){}}
+const S={scene:'title',ci:0,diff:1,muted:false,queue:[],pi:0,cur:'',units:[],matcher:null,
+  timeLeft:0,timeMax:0,locked:false,timerId:null,clockId:null,stId:null,stPos:0,stText:'',stDone:false,
+  hp:HP_MAX,correct:0,miss:0,combo:0,maxCombo:0,score:0,startedAt:0};
+
+const rankOf=(ci,d)=>SAVE.r[d][ci];
+function rankAtLeast(r,th){return !!r&&RANK_ORDER.indexOf(r)>=RANK_ORDER.indexOf(th);}
+/* 解放判定：二話目はその季節の一話目が規定ランク以上で開く。Extra は全八話を綴ると開く */
+function isOpen(ci,d){
+  if(ci===EXTRA) return [0,1,2,3,4,5,6,7].every(i=>rankOf(i,d));
+  if(ci===EXTRA2) return !!rankOf(EXTRA,d);
+  if(ci===SUPER) return [0,1,2,3,4,5,6,7,8,9].every(i=>rankOf(i,d));
+  if(ci===SUPER2) return !!rankOf(SUPER,d);
+  if(ci%2===0) return true;
+  return rankAtLeast(rankOf(ci-1,d),DIFF[d].th);
+}
+function lockText(ci,d){
+  if(ci>=EXTRA) return '未踏の地';
+  return `一話目で${DIFF[d].th}以上で開く`;
+}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');}
+function stopTimers(){clearInterval(S.timerId);clearInterval(S.clockId);clearInterval(S.stId);clearTimeout(S.stWait);}
+
+/* ==================== 音・演出 ==================== */
+let AC=null;
+function ensureAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
+function sfx(f,d,type){
+  if(S.muted) return;
+  try{ensureAudio();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);
+    o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}
+}
+function shakeFx(){const g=$('s-play');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');}
+function flashFx(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+function pop(text,cls){
+  const el=document.createElement('div');el.className='pop '+(cls||'');el.textContent=text;
+  el.style.left=(35+Math.random()*30)+'%';el.style.top=(24+Math.random()*18)+'%';
+  $('fx-layer').appendChild(el);setTimeout(()=>el.remove(),1000);
+}
+
+/* 背景パーティクル */
+const cv=$('bg'),ctx=cv.getContext('2d');
+let W=0,H=0,fxType='sakura',ambient=[],bursts=[],tick=0;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+addEventListener('resize',rs);rs();
+function spawn(t,initial){
+  const p={t,x:Math.random()*W,y:initial?Math.random()*H:-20,r:4,vx:0,vy:0,rot:Math.random()*6,vr:(Math.random()-.5)*.08,life:Infinity,c:'',ph:Math.random()*6,ink:false};
+  if(t==='sakura'){p.r=5+Math.random()*4;p.vx=-.4+Math.random()*.8;p.vy=.8+Math.random()*1.2;p.c='240,150,180';}
+  else if(t==='leaf'){p.r=7+Math.random()*5;p.vx=.4+Math.random()*1.2;p.vy=1+Math.random()*1.4;p.c='215,110,40';}
+  else if(t==='snow'){p.r=1.5+Math.random()*3;p.vy=.5+Math.random()*1;p.c='255,255,255';}
+  else if(t==='firefly'){p.r=2+Math.random()*2;p.vx=(Math.random()-.5)*.6;p.vy=(Math.random()-.5)*.6;p.c='255,230,120';p.life=500+Math.random()*700;}
+  else if(t==='ink'){p.ink=true;p.x=W/2;p.y=H/2;const a=Math.random()*Math.PI*2,sp=2+Math.random()*10;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp;p.r=3+Math.random()*8;p.c='20,18,16';p.life=70+Math.random()*40;}
+  return p;
+}
+function setFx(t){fxType=t;ambient=[];}
+function inkBurst(){for(let i=0;i<90;i++)bursts.push(spawn('ink'));}
+function drawParticle(p){
+  ctx.save();ctx.translate(p.x,p.y);
+  if(p.t==='firefly'){const a=.35+.35*Math.sin(tick*.05+p.ph);ctx.shadowColor=`rgba(${p.c},1)`;ctx.shadowBlur=14;ctx.fillStyle=`rgba(${p.c},${a})`;ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();}
+  else if(p.ink){ctx.fillStyle=`rgba(${p.c},${Math.max(0,Math.min(1,p.life/60))})`;ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();}
+  else if(p.t==='snow'){ctx.fillStyle=`rgba(${p.c},.9)`;ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();}
+  else{ctx.rotate(p.rot);ctx.fillStyle=`rgba(${p.c},.88)`;ctx.beginPath();ctx.ellipse(0,0,p.r,p.t==='leaf'?p.r*.5:p.r*.6,0,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+function frame(){
+  tick++;ctx.clearRect(0,0,W,H);
+  const N=fxType==='firefly'?34:fxType==='snow'?90:55;
+  while(ambient.length<N)ambient.push(spawn(fxType,true));
+  ambient=ambient.filter(p=>{
+    if(p.t==='firefly'){p.x+=p.vx+Math.sin(tick*.01+p.ph)*.3;p.y+=p.vy+Math.cos(tick*.013+p.ph)*.3;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;p.life--;return p.life>0;}
+    p.ph+=.02;p.x+=p.vx+Math.sin(p.ph)*.5;p.y+=p.vy;p.rot+=p.vr;
+    return p.y<H+30&&p.x>-40&&p.x<W+40;
+  });
+  bursts=bursts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--;return p.life>0;});
+  ambient.forEach(drawParticle);bursts.forEach(drawParticle);
+  requestAnimationFrame(frame);
+}
+frame();
+
+/* ==================== ローマ字変換エンジン ==================== */
+function buildUnits(s){
+  const out=[];
+  for(let i=0;i<s.length;i++){
+    const c=s[i],n=s[i+1];
+    if(PUNCT[c]) out.push({k:c,kana:c,opts:[PUNCT[c]],p:true});
+    else if(n&&YOON[c+n]){out.push({k:c+n,kana:c+n,opts:YOON[c+n].slice()});i++;}
+    else if(c==='っ') out.push({k:'っ',kana:c,opts:null});
+    else if(KANA[c]) out.push({k:c,kana:c,opts:KANA[c].slice()});
+  }
+  for(let i=0;i<out.length;i++){
+    if(out[i].k==='っ'){
+      const nx=out[i+1];
+      if(nx&&nx.opts&&!nx.p){let d=nx.opts[0][0];if(nx.opts[0].startsWith('ch'))d='t';out[i].opts=[d+d];}
+      else{out.splice(i,1);i--;}
+    }
+  }
+  return out;
+}
+class Matcher{
+  constructor(u){this.u=u;this.i=0;this.buf='';}
+  done(){return this.i>=this.u.length;}
+  adv(used){this.u[this.i].used=used;this.i++;this.buf='';return this.done()?'complete':'ok';}
+  feed(ch){
+    this.buf+=ch;
+    for(let g=0;g<8;g++){
+      if(this.done()) return 'complete';
+      if(this.buf==='') return 'partial';
+      const un=this.u[this.i],last=this.i===this.u.length-1;
+      if(un.k==='ん'){
+        if(this.buf==='n'){if(last)return this.adv('n');return 'partial';}
+        if(this.buf.startsWith('nn')){un.used='nn';this.i++;this.buf=this.buf.slice(2);continue;}
+        if(this.buf[0]==='n'){const nx=this.u[this.i+1];const keep=nx&&nx.opts.some(o=>o.startsWith(this.buf));
+          un.used='n';this.i++;if(!keep)this.buf=this.buf.slice(1);continue;}
+        this.buf='';return 'miss';
+      }
+      if(un.opts.includes(this.buf)) return this.adv(this.buf);
+      if(un.opts.some(o=>o.startsWith(this.buf))) return 'partial';
+      this.buf='';return 'miss';
+    }
+    return 'partial';
+  }
+}
+
+/* ==================== 画面：話選択・献立帳 ==================== */
+function diffLabel(){return '修行：'+DIFF[S.diff].name;}
+function cardHtml(ci){
+  const c=CH[ci],d=S.diff,open=isOpen(ci,d),r=rankOf(ci,d);
+  const season=ci>=EXTRA?'':SEASONS[SEASON_OF(ci)].name;
+  return `<button class="card" data-i="${ci}" ${open?'':'disabled'}>
+    <div class="ic">${season}</div><h3>${c.title.replace(/^第.話　/,'')}</h3>
+    <div class="sb">${c.sub}</div>
+    <span class="meta">${open?'料理：'+c.dish+'　評価：'+(r||'未挑戦'):'🔒 '+lockText(ci,d)}</span></button>`;
+}
+function showChap(){
+  const cells=[];
+  for(let s=0;s<4;s++) for(let k=0;k<2;k++) cells.push(cardHtml(s*2+k));
+  $('chap-grid').innerHTML=cells.join('');
+  $('extra-slot').innerHTML=`<div style="display:flex;justify-content:center">${cardHtml(EXTRA).replace('class="card"','class="card extra"')}</div>`;
+  document.querySelectorAll('#s-chap .card').forEach(b=>b.onclick=()=>{ensureAudio();startChapter(+b.dataset.i);});
+  show('s-chap');S.scene='chap';
+}
+function showGallery(){
+  $('gallery-table').innerHTML=CH.slice(0,EXTRA).map((c,i)=>
+    `<tr><td>${c.dish}</td><td>${SEASONS[Math.floor(i/2)].name}・${i%2+1}話</td><td>${rankOf(i,S.diff)||'未完'}</td></tr>`).join('');
+  show('s-gallery');S.scene='gallery';
+}
+function showDiffs(){
+  show('s-title');
+}
+
+/* ==================== 物語 ==================== */
+function startChapter(ci){
+  Object.assign(S,{ci,hp:HP_MAX,pi:0,correct:0,miss:0,combo:0,maxCombo:0,score:0,locked:false});
+  const c=CH[ci];
+  S.queue=c.phrases.concat([c.finale]);
+  document.body.className=SEASONS[SEASON_OF(ci)]?SEASONS[SEASON_OF(ci)].theme+(ci===EXTRA?' t-extra':''):'t-extra';
+  setFx(ci>=EXTRA?'ink':SEASONS[SEASON_OF(ci)].fx);
+  $('story-chap').textContent=c.title;$('story-sub').textContent=c.sub;
+  typeStory(c.story);
+  show('s-story');S.scene='story';
+}
+/* 物語を句点で区切り、約70字ごとの段落にまとめる */
+function splitStory(text){
+  const sents=text.split(/(?<=。)/),segs=[];let cur='';
+  for(const s of sents){cur+=s;if(cur.length>=70){segs.push(cur);cur='';}}
+  if(cur) segs.push(cur);
+  return segs;
+}
+function typeStory(text){
+  stopStoryTimers();
+  S.segs=splitStory(text);S.segIdx=0;S.stDone=false;
+  $('story-body').innerHTML='';
+  $('btn-next').classList.remove('on');
+  typeSeg();
+}
+function stopStoryTimers(){clearInterval(S.stId);clearTimeout(S.stWait);}
+/* 段落を一字ずつ打ち出し、終わると少し間を置いて次の段落へ進む */
+function typeSeg(){
+  const seg=S.segs[S.segIdx];
+  const p=document.createElement('p');p.className='seg now';
+  $('story-body').appendChild(p);
+  S.curP=p;S.segDone=false;S.segPos=0;
+  S.stId=setInterval(()=>{
+    S.segPos++;p.textContent=seg.slice(0,S.segPos);
+    if(S.segPos>=seg.length) segFinished();
+  },45);
+}
+function segFinished(){
+  clearInterval(S.stId);
+  S.segDone=true;
+  S.stWait=setTimeout(nextSeg,1800);
+}
+/* 打ち出し中なら一気に全文を出し、出し終えていれば次の段落へ */
+function skipOrAdvance(){
+  if(S.scene!=='story'||S.stDone) return;
+  if(!S.segDone){
+    S.curP.textContent=S.segs[S.segIdx];
+    segFinished();
+    return;
+  }
+  nextSeg();
+}
+function nextSeg(){
+  clearTimeout(S.stWait);
+  if(S.scene!=='story') return;
+  if(S.curP) S.curP.classList.remove('now');
+  S.segIdx++;
+  if(S.segIdx>=S.segs.length){
+    S.stDone=true;clearInterval(S.stId);
+    $('btn-next').classList.add('on');
+    return;
+  }
+  typeSeg();
+}
+function advanceStory(){
+  if(S.scene!=='story') return;
+  if(!S.stDone){skipOrAdvance();return;}
+  beginPlay();
+}
+
+/* ==================== プレイ ==================== */
+function beginPlay(){
+  show('s-play');S.scene='play';
+  S.startedAt=Date.now();
+  stopTimers();
+  S.clockId=setInterval(updateHud,250);
+  S.timerId=setInterval(gameTick,50);
+  $('tray').innerHTML='';
+  nextPhrase();
+}
+function nextPhrase(){
+  if(S.pi>=S.queue.length) return clearChapter();
+  const p=S.queue[S.pi];
+  const fin=S.pi===S.queue.length-1;
+  const len=buildUnits(p[1]).length;
+  const base=(fin?len*1.3+8:len*1.1+3)*DIFF[S.diff].mult;
+  S.cur=p[0];S.locked=false;
+  loadPhrase(p[0],p[1],base,fin);
+  updateHud();
+}
+function loadPhrase(k,kana,t,fin){
+  S.units=buildUnits(kana);S.matcher=new Matcher(S.units);
+  S.timeMax=S.timeLeft=t;
+  $('kanji-text').textContent=k;
+  $('kanji-text').classList.toggle('long',k.length>10);
+  $('kanji-text').classList.remove('stamp');
+  $('kana-ruby').textContent=kana;
+  $('finale-tag').classList.toggle('on',fin);
+  $('finale-tag').textContent=fin?'終 章 の 一 句':'';
+  if(fin) pop('終章の一句！','bad');
+  buildPhraseUI();updateTimerBar();
+}
+function buildPhraseUI(){
+  const units=S.units,m=S.matcher;let html='';
+  for(let j=0;j<units.length;j++){
+    const u=units[j];
+    if(j<m.i) html+=`<span class="typed">${u.used}</span>`;
+    else if(j===m.i){
+      const cand=u.opts.find(o=>o.startsWith(m.buf))||u.opts[0];
+      const t=m.buf.length;
+      html+=`<span class="typed">${cand.slice(0,t)}</span><span class="current">${cand.slice(t)}</span>`;
+    }else html+=`<span class="untyped">${u.opts[0]}</span>`;
+  }
+  $('romaji').innerHTML=html;
+}
+function gameTick(){
+  if(S.scene!=='play'||S.locked) return;
+  S.timeLeft-=0.05;
+  if(S.timeLeft<=0){S.timeLeft=0;updateTimerBar();phraseFail();}
+  else updateTimerBar();
+}
+function updateTimerBar(){
+  const r=Math.max(0,S.timeLeft/S.timeMax)*100;
+  const b=$('timer-bar');b.style.width=r+'%';b.classList.toggle('low',r<25);
+}
+function updateHud(){
+  if(S.scene!=='play') return;
+  const c=CH[S.ci],n=S.queue.length||1;
+  const sec=Math.floor((Date.now()-S.startedAt)/1000);
+  $('hud-chap').textContent=c.sub.split('・')[0]+'　'+DIFF[S.diff].name;
+  $('hud-prog').textContent=`${Math.min(S.pi+1,n)} / ${n}`;
+  $('hud-hp').textContent='♥'.repeat(S.hp)+'♡'.repeat(HP_MAX-S.hp);
+  $('hud-score').textContent=`点 ${S.score}`;
+  $('hud-time').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  $('hud-combo').textContent=S.combo>1?`${S.combo} COMBO`:'';
+  $('prog-bar').style.width=((S.pi/n)*100)+'%';
+}
+function hurt(){
+  S.hp=Math.max(0,S.hp-1);
+  flashFx();shakeFx();
+  updateHud();
+}
+function onKey(ch){
+  if(S.scene!=='play'||S.locked||!S.matcher) return;
+  const r=S.matcher.feed(ch);
+  if(r==='miss'){
+    S.miss++;S.combo=0;sfx(190,.12,'square');pop('×','bad');hurt();
+    if(S.hp<=0){buildPhraseUI();return failChapter();}
+  }else{
+    S.correct++;S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);
+    S.score+=1+Math.floor(S.combo/10);
+    sfx(620+Math.min(S.combo,24)*18,.07,'triangle');
+  }
+  buildPhraseUI();updateHud();
+  if(r==='complete') phraseComplete();
+}
+function phraseFail(){
+  if(S.scene!=='play') return;
+  S.locked=true;S.miss++;S.combo=0;
+  sfx(120,.35,'sawtooth');pop('時間切れ…','bad');hurt();
+  if(S.hp<=0) return failChapter();
+  buildPhraseUI();
+  setTimeout(()=>{if(S.scene==='play'){S.pi++;nextPhrase();}},1000);
+}
+function phraseComplete(){
+  S.locked=true;
+  const k=S.cur;S.pi++;
+  inkBurst();
+  sfx(880,.25,'sine');setTimeout(()=>sfx(1320,.3,'sine'),90);
+  const kt=$('kanji-text');kt.classList.remove('stamp');void kt.offsetWidth;kt.classList.add('stamp');
+  pop('完成！','good');
+  const tag=document.createElement('span');tag.className='tag';tag.textContent=k;$('tray').appendChild(tag);
+  buildPhraseUI();updateHud();
+  setTimeout(()=>{if(S.scene==='play')nextPhrase();},900);
+}
+function failChapter(){
+  S.scene='fail';S.locked=true;stopTimers();
+  show('s-fail');
+}
+function retryChapter(){startChapter(S.ci);}
+
+/* ==================== 話の結果 ==================== */
+function clearChapter(){
+  S.scene='clear';S.locked=true;stopTimers();
+  const acc=(S.correct+S.miss)>0?S.correct/(S.correct+S.miss)*100:0;
+  const rank=acc>=100&&S.miss===0?'SS':acc>=97?'S':acc>=92?'A':acc>=85?'B':'C';
+  const c=CH[S.ci],d=S.diff;
+  const prev=SAVE.r[d][S.ci];
+  if(!prev||RANK_ORDER.indexOf(rank)>RANK_ORDER.indexOf(prev)) SAVE.r[d][S.ci]=rank;
+  saveData();
+  const sec=Math.round((Date.now()-S.startedAt)/1000);
+  $('clear-rank').textContent=rank;
+  $('clear-title').textContent=c.title+'　－　'+rank;
+  $('clear-dish').textContent=c.dish;
+  $('clear-desc').textContent=c.desc;
+  $('clear-table').innerHTML=[
+    ['修行',DIFF[d].name],['所要時間',`${Math.floor(sec/60)}分${sec%60}秒`],
+    ['正確さ',acc.toFixed(1)+'%'],['ミス数',S.miss],['最大連続打鍵',S.maxCombo],['残った気力',`${S.hp} / ${HP_MAX}`],['点数',S.score]
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  // 次の話：同季節の二話目、春夏秋冬の八話目の後は Extra
+  if(S.ci===EXTRA){
+    $('btn-clear-next').textContent='終幕へ';$('btn-clear-next').style.display='';
+  }else{
+    const nx=S.ci+1;
+    const nextOk=nx<EXTRA&&isOpen(nx,d);
+    $('btn-clear-next').textContent=nx===EXTRA?'Extra へ':'次の話へ';
+    $('btn-clear-next').style.display=nextOk||nx===EXTRA&&isOpen(EXTRA,d)?'':'none';
+    if(nx===EXTRA){$('btn-clear-next').textContent='Extra へ';$('btn-clear-next').style.display=isOpen(EXTRA,d)?'':'none';}
+  }
+  show('s-clear');
+}
+function showEnding(){
+  $('ending-text').textContent='墨鬼の墨は鍋の底に沈み、四季の献立はそろって一冊の帳になった。小梅は師匠の前掛けを畳み、新しい頁に一行を書き添える。「次は、あなたの季節を綴りましょう」。';
+  $('ending-table').innerHTML=CH.slice(0,EXTRA).map((c,i)=>`<tr><td>${c.dish}</td><td>${rankOf(i,S.diff)||'未完'}</td></tr>`).join('');
+  show('s-ending');S.scene='ending';
+  document.body.className='t-extra';setFx('ink');
+}
+function backToChap(){
+  stopTimers();S.scene='chap';showChap();
+}
+
+/* ==================== 入力・ボタン ==================== */
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(S.scene==='story'){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();advanceStory();}
+    else if(e.key==='Escape'){backToChap();}
+    return;
+  }
+  if(S.scene!=='play') return;
+  if(e.key==='Escape'){if(confirm('話の選択に戻りますか？（この話の進行は失われます）')) backToChap();return;}
+  const k=e.key;
+  if(ALLOWED.test(k)) onKey(k.toLowerCase());
+  else if(/^[A-Z]$/.test(k)) onKey(k.toLowerCase());
+});
+$('story-box').onclick=()=>{skipOrAdvance();};
+$('btn-next').onclick=advanceStory;
+$('btn-start').onclick=()=>{ensureAudio();showChap();};
+$('btn-chap-back').onclick=()=>{document.body.className='';setFx('sakura');show('s-title');S.scene='title';};
+$('btn-gallery').onclick=showGallery;
+$('btn-gallery-back').onclick=()=>{show('s-title');S.scene='title';};
+$('btn-help').onclick=()=>{show('s-help');S.scene='help';};
+$('btn-help-back').onclick=()=>{show('s-title');S.scene='title';};
+$('btn-diff').onclick=()=>{S.diff=(S.diff+1)%DIFF.length;$('btn-diff').textContent=diffLabel();};
+$('btn-mute').onclick=()=>{S.muted=!S.muted;$('btn-mute').textContent='音：'+(S.muted?'OFF':'ON');};
+$('btn-reset').onclick=()=>{
+  if(!confirm('献立帳と解放状況をすべて白紙に戻しますか？')) return;
+  SAVE=defaultSave();saveData();
+};
+$('btn-clear-next').onclick=()=>{
+  ensureAudio();
+  if(S.ci===EXTRA) return showEnding();
+  startChapter(S.ci+1);
+};
+$('btn-clear-retry').onclick=()=>{ensureAudio();retryChapter();};
+$('btn-clear-chap').onclick=showChap;
+$('btn-fail-retry').onclick=()=>{ensureAudio();retryChapter();};
+$('btn-fail-chap').onclick=showChap;
+$('btn-ending-back').onclick=()=>{document.body.className='';setFx('sakura');show('s-title');S.scene='title';};
+/* ==================== 追加機能：エンディング・スタッフロール・称号・Extra ==================== */
+/* 話をクリアすると、クリア結果の後に各話のエンディングを表示する */
+const _origClear=clearChapter;
+clearChapter=function(){
+  _origClear();
+  $('btn-clear-next').textContent='エンディングへ';
+  $('btn-clear-next').style.display='';
+};
+const _origStart=startChapter;
+startChapter=function(ci){
+  _origStart(ci);
+  if(ci>=SUPER){document.body.className='t-super';setFx('firefly');}
+};
+function showStageEnding(){
+  const c=CH[S.ci];
+  document.querySelector('#s-ending h2').textContent=c.title.replace(/^第.話　|^終　|^超.　/,'')+'　－　エンディング';
+  $('ending-text').textContent=ENDS[S.ci];
+  $('ending-table').innerHTML='';
+  $('btn-ending-back').textContent='つぎへ';
+  show('s-ending');S.scene='ending';
+}
+/* 各季節の二話目をクリアした後はスタッフロール、その後は選択画面へ */
+function afterEnding(){
+  if(S.ci<=7&&S.ci%2===1) return showStaff();
+  goSelect();
+}
+function goSelect(){
+  refreshTitle();
+  if(S.ci>=EXTRA) showExtra(); else showChap();
+}
+function showStaff(){
+  const s=SEASON_OF(S.ci),se=SEASONS[s],a=CH[s*2],b=CH[s*2+1];
+  document.body.className=se.theme;setFx(se.fx);
+  $('staff-big').textContent=se.name;
+  $('staff-roll').innerHTML=`<p class="big">${se.name}の巻　完</p><p>&nbsp;</p>`+
+    `<p>料理　${a.dish}　・　${b.dish}</p><p>${a.sub}</p><p>${b.sub}</p><p>&nbsp;</p>`+
+    `<p>献立　小梅</p><p>称号　${TITLES[s*2]}・${TITLES[s*2+1]}</p><p>装丁　四季庵 厨房班</p><p>鍋を囲んだ皆様へ</p>`;
+  const r=$('staff-roll');r.style.animation='none';void r.offsetWidth;r.style.animation='';
+  const btn=$('btn-staff-next');btn.style.opacity=0;btn.style.pointerEvents='none';
+  clearTimeout(S.staffT);S.staffT=setTimeout(showStaffBtn,22000);
+  show('s-staff');S.scene='staff';
+}
+function showStaffBtn(){
+  clearTimeout(S.staffT);
+  const btn=$('btn-staff-next');btn.style.opacity=1;btn.style.pointerEvents='auto';
+}
+/* 称号：いずれかの修行で一度でもクリアした話の称号が見える */
+function showTitles(){
+  $('titles-table').innerHTML=CH.map((c,i)=>{
+    const got=[0,1,2,3].some(d=>rankOf(i,d));
+    return `<tr><td>${c.title}</td><td>${got?'「'+TITLES[i]+'」':'？？？'}</td></tr>`;
+  }).join('');
+  show('s-titles');S.scene='titles';
+}
+/* Extra画面：未踏の地は灰色の表示のまま */
+function showExtra(){
+  $('extra-grid').innerHTML=[EXTRA,EXTRA2,SUPER,SUPER2].map(i=>
+    isOpen(i,S.diff)?cardHtml(i):
+    `<button class="card" disabled><div class="ic">？</div><h3>未踏の地</h3><div class="sb">？？？</div><span class="meta">未踏の地</span></button>`
+  ).join('');
+  document.querySelectorAll('#extra-grid .card').forEach(b=>{
+    if(!b.disabled) b.onclick=()=>{ensureAudio();startChapter(+b.dataset.i);};
+  });
+  show('s-extra');S.scene='extra';
+}
+/* タイトルのExtraボタン：全八話を綴り終えるまでは灰色で「未踏の地」 */
+function refreshTitle(){
+  const ok=isOpen(EXTRA,S.diff);
+  const b=$('btn-extra');
+  b.textContent=ok?'Extra':'未踏の地';
+  b.disabled=!ok;
+  b.classList.toggle('gray',!ok);
+}
+$('btn-clear-next').onclick=()=>{ensureAudio();showStageEnding();};
+$('btn-ending-back').onclick=()=>{ensureAudio();afterEnding();};
+$('btn-staff-next').onclick=()=>{ensureAudio();goSelect();};
+$('staff-stage').onclick=showStaffBtn;
+$('btn-extra').onclick=()=>{ensureAudio();showExtra();};
+$('btn-extra-back').onclick=()=>{show('s-title');S.scene='title';};
+$('btn-titles').onclick=showTitles;
+$('btn-titles-back').onclick=()=>{show('s-title');S.scene='title';};
+$('btn-diff').onclick=()=>{S.diff=(S.diff+1)%DIFF.length;$('btn-diff').textContent=diffLabel();refreshTitle();};
+refreshTitle();
+</script>
+</body>
+</html>
