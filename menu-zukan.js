@@ -1,4 +1,4 @@
-// menu-zukan.js v1.0b02 MU-SOFTカスタマイズ版
+// menu-zukan.js v1.0c MU-SOFTカスタマイズ版
 // 図鑑関連の機能のみを抜き出したコード
 
 // ▼ 図鑑ボタン・モーダルのCSSスタイルを適用 ▼
@@ -335,18 +335,18 @@ document.head.appendChild(zukanStyle);
 // ▼ 季節画像図鑑の記録管理 ▼
 const ZUKAN_STORAGE_KEY = 'osaiSeasonZukanV1';
 const ZUKAN_RARE_ITEMS = [
-  { id: 'winter05', title: 'クリスマス特別画像', file: 'winter05.png', hint: '12月25日に出現', message: 'メリークリスマス！特別なひとときを。' },
-  { id: 'winter02', title: '大晦日の冬画像', file: 'winter02.png', hint: '12月31日に出現', message: '大晦日に現れる、特別な冬の画像です。' },
-  { id: 'winter04', title: 'おせち画像', file: 'winter04.png', hint: '1月1日に出現', message: 'おせちです。お正月にぴったりですね。' },
-  { id: 'summer02', title: '柏餅画像', file: 'summer02.png', hint: '5月5日に出現', message: '端午の節句ということで、柏餅です。' },
-  { id: 'tsukimi', title: 'お月見画像', file: 'tsukimi.png', hint: '9月25日に出現', message: 'お月見の季節ですね。' },
-  { id: 'winter03', title: '春分の末土画像', file: 'winter03.png', hint: '3月の最終土曜日に出現', message: '3月の最終土曜日だけに現れる、特別な画像です。' }
+  { id: 'winter05', title: 'クリスマス特別画像', file: '../winter05.png', hint: '12月25日に出現', message: 'メリークリスマス！特別なひとときを。' },
+  { id: 'winter02', title: '大晦日の冬画像', file: '../winter02.png', hint: '12月31日に出現', message: '大晦日に現れる、特別な冬の画像です。' },
+  { id: 'winter04', title: 'おせち画像', file: '../winter04.png', hint: '1月1日に出現', message: 'おせちです。お正月にぴったりですね。' },
+  { id: 'summer02', title: '柏餅画像', file: '../summer02.png', hint: '5月5日に出現', message: '端午の節句ということで、柏餅です。' },
+  { id: 'tsukimi', title: 'お月見画像', file: '../tsukimi.png', hint: '9月25日に出現', message: 'お月見の季節ですね。' },
+  { id: 'winter03', title: '春分の末土画像', file: '../winter03.png', hint: '3月の最終土曜日に出現', message: '3月の最終土曜日だけに現れる、特別な画像です。' }
 ];
 const ZUKAN_NORMAL_ITEMS = [
-  { id: 'spring', title: '春（桜・新緑）', file: 'spring.png', hint: '3月～4月の通常画像', message: '春の季節に表示される基本の季節画像です。' },
-  { id: 'leaf', title: '夏（青葉）', file: 'leaf.png', hint: '5月～8月の通常画像', message: '夏の季節に表示される基本の季節画像です。' },
-  { id: 'momiji', title: '秋（紅葉）', file: 'momiji.png', hint: '9月～10月の通常画像', message: '秋の季節に表示される基本の季節画像です。' },
-  { id: 'winter', title: '冬（雪・冬景色）', file: 'winter.png', hint: '12月～2月の通常画像', message: '冬の季節に表示される基本の季節画像です。' }
+  { id: 'spring', title: '春', file: '../spring.png', hint: '3月～4月の通常画像', message: '春の季節に表示される基本の季節画像です。' },
+  { id: 'leaf', title: '夏', file: '../summer.png', hint: '5月～8月の通常画像', message: '夏の季節に表示される基本の季節画像です。' },
+  { id: 'momiji', title: '秋', file: '../higanbana.png', hint: '9月～10月の通常画像', message: '秋の季節に表示される基本の季節画像です。' },
+  { id: 'winter', title: '冬', file: '../winter.png', hint: '12月～2月の通常画像', message: '冬の季節に表示される基本の季節画像です。' }
 ];
 
 const loadZukanRecords = () => {
@@ -370,8 +370,11 @@ const saveZukanRecords = (rec) => {
 
 let zukanRecords = loadZukanRecords();
 
+const normalizeZukanFileName = (fileName) => String(fileName || '').replace(/^(\.\.\/)+/, '');
+
 const recordZukanByFile = (fileName) => {
-  const item = ZUKAN_RARE_ITEMS.find((it) => it.file === fileName);
+  const target = normalizeZukanFileName(fileName);
+  const item = ZUKAN_RARE_ITEMS.find((it) => normalizeZukanFileName(it.file) === target);
   if (!item) return;
   const prev = zukanRecords[item.id];
   zukanRecords[item.id] = {
@@ -418,7 +421,7 @@ const setZukanModalOpen = (open) => {
 const renderZukanModal = (isTopPage) => {
   const backdrop = document.getElementById('seasonZukanBackdrop');
   if (!backdrop) return;
-  const base = isTopPage ? '' : '../';
+  const base = '';
   const rareGrid = backdrop.querySelector('#szRareGrid');
   const normalGrid = backdrop.querySelector('#szNormalGrid');
   const countEl = backdrop.querySelector('#szFoundCount');
@@ -444,10 +447,11 @@ const renderZukanModal = (isTopPage) => {
       const found = count > 0;
       const no = String(idx + 1).padStart(2, '0');
       const dateText = rec && rec.firstFoundAt ? formatZukanDate(rec.firstFoundAt) : '記録あり';
+      const fileName = normalizeZukanFileName(item.file);
       return `
         <div class="sz-card ${found ? 'is-found' : ''}">
           ${found
-            ? `<img class="sz-thumb" src="${base}${item.file}" alt="${item.title}">`
+            ? `<img class="sz-thumb" src="${base}${fileName}" alt="${item.title}">`
             : `<div class="sz-mystery" aria-label="未発見">?</div>`}
           <div class="sz-name">No.${no} ${found ? item.title : '?????'}</div>
           <div class="sz-meta">
@@ -463,9 +467,10 @@ const renderZukanModal = (isTopPage) => {
   if (normalGrid) {
     normalGrid.innerHTML = ZUKAN_NORMAL_ITEMS.map((item, idx) => {
       const no = String(idx + 1).padStart(2, '0');
+      const fileName = normalizeZukanFileName(item.file);
       return `
         <div class="sz-card is-normal">
-          <img class="sz-thumb" src="${base}${item.file}" alt="${item.title}">
+          <img class="sz-thumb" src="${base}${fileName}" alt="${item.title}">
           <div class="sz-name">通常${no} ${item.title}</div>
           <div class="sz-meta">${item.message}<br>${item.hint}</div>
         </div>
@@ -497,7 +502,7 @@ const ensureZukanModal = (isTopPage) => {
       <div class="sz-grid" id="szRareGrid"></div>
       <h3 class="sz-section-title">通常季節画像（いつでも閲覧可能）</h3>
       <div class="sz-grid" id="szNormalGrid"></div>
-      <center><p>最終更新: 2026.12.26</p></center>
+      <center><p>最終更新: 2026.12.27</p></center>
     </div>
   `;
   document.body.appendChild(backdrop);
@@ -533,7 +538,7 @@ window.openSeasonZukan = () => {
 };
 
 // ▼ 初期化：モーダル作成・記録処理・図鑑ボタンの配置 ▼
-window.addEventListener('DOMContentLoaded', () => {
+const initSeasonZukan = () => {
   const isTopPage = isSeasonZukanTopPage();
 
   // 当日がレア季節画像の日なら発見記録を保存
@@ -551,4 +556,10 @@ window.addEventListener('DOMContentLoaded', () => {
       window.openSeasonZukan();
     });
   }
-});
+};
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initSeasonZukan, { once: true });
+} else {
+  initSeasonZukan();
+}
