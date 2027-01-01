@@ -1,4 +1,4 @@
-// menu-zukan.js v1.0c MU-SOFTカスタマイズ版
+// menu-zukan.js v1.0c02 MU-SOFTカスタマイズ版
 // 図鑑関連の機能のみを抜き出したコード
 
 // ▼ 図鑑ボタン・モーダルのCSSスタイルを適用 ▼
@@ -335,18 +335,18 @@ document.head.appendChild(zukanStyle);
 // ▼ 季節画像図鑑の記録管理 ▼
 const ZUKAN_STORAGE_KEY = 'osaiSeasonZukanV1';
 const ZUKAN_RARE_ITEMS = [
-  { id: 'winter05', title: 'クリスマス特別画像', file: '../winter05.png', hint: '12月25日に出現', message: 'メリークリスマス！特別なひとときを。' },
-  { id: 'winter02', title: '大晦日の冬画像', file: '../winter02.png', hint: '12月31日に出現', message: '大晦日に現れる、特別な冬の画像です。' },
-  { id: 'winter04', title: 'おせち画像', file: '../winter04.png', hint: '1月1日に出現', message: 'おせちです。お正月にぴったりですね。' },
-  { id: 'summer02', title: '柏餅画像', file: '../summer02.png', hint: '5月5日に出現', message: '端午の節句ということで、柏餅です。' },
-  { id: 'tsukimi', title: 'お月見画像', file: '../tsukimi.png', hint: '9月25日に出現', message: 'お月見の季節ですね。' },
-  { id: 'winter03', title: '春分の末土画像', file: '../winter03.png', hint: '3月の最終土曜日に出現', message: '3月の最終土曜日だけに現れる、特別な画像です。' }
+  { id: 'winter05', title: 'クリスマス特別画像', file: 'winter05.png', hint: '12月25日に出現', message: 'メリークリスマス！特別なひとときを。' },
+  { id: 'winter02', title: '大晦日の冬画像', file: 'winter02.png', hint: '12月31日に出現', message: '大晦日に現れる、特別な冬の画像です。' },
+  { id: 'winter04', title: 'おせち画像', file: 'winter04.png', hint: '1月1日に出現', message: 'おせちです。お正月にぴったりですね。' },
+  { id: 'summer02', title: '柏餅画像', file: 'summer02.png', hint: '5月5日に出現', message: '端午の節句ということで、柏餅です。' },
+  { id: 'tsukimi', title: 'お月見画像', file: 'tsukimi.png', hint: '9月25日に出現', message: 'お月見の季節ですね。' },
+  { id: 'winter03', title: '春分の末土画像', file: 'winter03.png', hint: '3月の最終土曜日に出現', message: '3月の最終土曜日だけに現れる、特別な画像です。' }
 ];
 const ZUKAN_NORMAL_ITEMS = [
-  { id: 'spring', title: '春', file: '../spring.png', hint: '3月～4月の通常画像', message: '春の季節に表示される基本の季節画像です。' },
-  { id: 'leaf', title: '夏', file: '../summer.png', hint: '5月～8月の通常画像', message: '夏の季節に表示される基本の季節画像です。' },
-  { id: 'momiji', title: '秋', file: '../higanbana.png', hint: '9月～10月の通常画像', message: '秋の季節に表示される基本の季節画像です。' },
-  { id: 'winter', title: '冬', file: '../winter.png', hint: '12月～2月の通常画像', message: '冬の季節に表示される基本の季節画像です。' }
+  { id: 'spring', title: '春', file: 'spring.png', hint: '3月～4月の通常画像', message: '春の季節に表示される基本の季節画像です。' },
+  { id: 'leaf', title: '夏', file: 'summer.png', hint: '5月～8月の通常画像', message: '夏の季節に表示される基本の季節画像です。' },
+  { id: 'momiji', title: '秋', file: 'higanbana.png', hint: '9月～10月の通常画像', message: '秋の季節に表示される基本の季節画像です。' },
+  { id: 'winter', title: '冬', file: 'winter.png', hint: '12月～2月の通常画像', message: '冬の季節に表示される基本の季節画像です。' }
 ];
 
 const loadZukanRecords = () => {
